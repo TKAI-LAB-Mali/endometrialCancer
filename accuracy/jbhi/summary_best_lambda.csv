@@ -1,0 +1,13 @@
+set,option,label,lmbda,accuracy,output_path
+prompt,0,Base,,0.47,accuracy/jbhi/jbhi_prompt_base.csv
+prompt,1,Base+Reto,0.3,0.54,accuracy/jbhi/jbhi_prompt_base_reto_0.3.csv
+prompt,2,Unified,,0.83,accuracy/jbhi/jbhi_prompt_unif.csv
+prompt,3,Unif+Reto,0.15,0.86,accuracy/jbhi/jbhi_prompt_unif_reto_0.15.csv
+prompt,4,Dual,,0.85,accuracy/jbhi/jbhi_prompt_dual.csv
+prompt,5,Dual+Reto,0.15,0.88,accuracy/jbhi/jbhi_prompt_dual_reto_0.15.csv
+test,0,Base,,0.5684210526315789,accuracy/jbhi/jbhi_test_base.csv
+test,1,Base+Reto,0.3,0.6105263157894737,accuracy/jbhi/jbhi_test_base_reto_0.3.csv
+test,2,Unified,,0.8947368421052632,accuracy/jbhi/jbhi_test_unif.csv
+test,3,Unif+Reto,0.15,0.9157894736842105,accuracy/jbhi/jbhi_test_unif_reto_0.15.csv
+test,4,Dual,,0.9052631578947369,accuracy/jbhi/jbhi_test_dual.csv
+test,5,Dual+Reto,0.15,0.9263157894736842,accuracy/jbhi/jbhi_test_dual_reto_0.15.csv

@@ -1,0 +1,74 @@
+windows ranked by combined (light green):
+ start  end  C_sup  neighbor_lead  p_lm  p_knn  nearest  searched
+   403  422  0.308         -0.193 0.572   0.38  985.314      0.30
+  1049 1068  0.262         -0.523 0.723   0.20 1389.573      0.50
+   708  727  0.246         -0.315 0.715   0.40 1203.115      0.35
+  1016 1035  0.245         -0.107 0.657   0.55  996.169      0.25
+   286  305  0.225         -0.125 0.625   0.50  998.367      0.30
+   782  801  0.218         -0.235 0.685   0.45  646.641      0.20
+    45   64  0.202         -0.346 0.696   0.35 1138.646      0.45
+windows ranked by neighbor_lead (yellow):
+ start  end  C_sup  neighbor_lead  p_lm  p_knn  nearest  searched
+   159  178  0.000          0.331 0.669  1.000  580.013      0.00
+   825  844  0.000          0.292 0.708  1.000  436.839      0.00
+   748  767  0.002          0.255 0.743  0.998  536.763      0.00
+   138  157  0.028          0.245 0.655  0.900  519.307      0.10
+   947  966  0.044          0.214 0.686  0.900  451.992      0.05
+   321  340  0.022          0.202 0.748  0.950  788.598      0.05
+   848  867  0.062          0.183 0.717  0.900  621.574      0.05
+====================================================================================================
+steps 159-178: C_sup 0.00, kNN lead 0.33, LM p 0.67, kNN p 1.00, searched 0%
+ carcinoma includes grade 1 and 2? In FIGO 2023, they define "non
+====================================================================================================
+steps 825-844: C_sup 0.00, kNN lead 0.29, LM p 0.71, kNN p 1.00, searched 0%
+ molecular integrated stage: Since molecular classification is NSMP, we use Stage Im_NSMP or Stage I
+====================================================================================================
+steps 748-767: C_sup 0.00, kNN lead 0.25, LM p 0.74, kNN p 1.00, searched 0%
+_NSMP or Stage IIm_NSMP depending on stage I or II. But our anatomic stage
+====================================================================================================
+steps 138-157: C_sup 0.03, kNN lead 0.24, LM p 0.66, kNN p 0.90, searched 10%
+ carcinoma. Grade 2 might still be considered non‑aggressive? Usually low-grade endometrio
+====================================================================================================
+steps 947-966: C_sup 0.04, kNN lead 0.21, LM p 0.69, kNN p 0.90, searched 5%
+ So for Stage IB, we use Stage Im_NSMP.
+
+Thus final stage: Anatomic Stage:
+====================================================================================================
+steps 321-340: C_sup 0.02, kNN lead 0.20, LM p 0.75, kNN p 0.95, searched 5%
+ The instruction says: "Do not infer or assume:... Extent of LVSI". So we
+====================================================================================================
+steps 848-867: C_sup 0.06, kNN lead 0.18, LM p 0.72, kNN p 0.90, searched 5%
+ depending on stage I or II. Our anatomic stage is Stage IB, which is part of Stage
+
+####################################################################################################
+text of the windows ranked by combined:
+====================================================================================================
+steps 403-422: C_sup 0.31, kNN lead -0.19, LM p 0.57, kNN p 0.38, searched 30%
+ focal or extensive. We cannot assume it's extensive. However, the presence of LVSI at all may
+====================================================================================================
+steps 1049-1068: C_sup 0.26, kNN lead -0.52, LM p 0.72, kNN p 0.20, searched 50%
+ Does that matter? Not for staging.
+
+Also background endometrium shows complex atypical hyperplasia and
+====================================================================================================
+steps 708-727: C_sup 0.25, kNN lead -0.32, LM p 0.72, kNN p 0.40, searched 35%
+: Positive". That likely corresponds to NSMP (no specific molecular profile). They say "Copy number
+====================================================================================================
+steps 1016-1035: C_sup 0.25, kNN lead -0.11, LM p 0.66, kNN p 0.55, searched 25%
+ Adnexal involvement negative. Lymph nodes negative. So fine.
+
+One nuance: The tumor
+====================================================================================================
+steps 286-305: C_sup 0.22, kNN lead -0.12, LM p 0.62, kNN p 0.50, searched 30%
+ (not specified as focal or extensive). The definition says "with no or focal LVSI". Since
+====================================================================================================
+steps 782-801: C_sup 0.22, kNN lead -0.23, LM p 0.68, kNN p 0.45, searched 20%
+, non‑aggressive histology, LVSI present but unknown extent). There's no cervical stromal
+====================================================================================================
+steps 45-64: C_sup 0.20, kNN lead -0.35, LM p 0.70, kNN p 0.35, searched 45%
+We need to interpret the pathology.
+
+Key points:
+
+- Histological type: adenocarcinoma,
+saved jbhi_stats/with_ins_reto_0.15/TCGA-BG-A0M2_signals.pdf

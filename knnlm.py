@@ -116,9 +116,11 @@ class KNNWrapper(object):
 
             if not self.no_load_keys:
                 del self.keys
-                self.keys_from_memmap = np.memmap(f'{keys_vals_prefix}_keys.npy', 
+                keys_from_memmap = np.memmap(f'{keys_vals_prefix}_keys.npy', 
                     dtype=np.float16, mode='r', shape=(self.dstore_size, self.dimension))
-                self.keys = self.keys_from_memmap[:].astype(np.float16)
+                keys = keys_from_memmap[:].astype(np.float16)
+                self.keys = torch.from_numpy(np.ascontiguousarray(keys)).to(self.device)
+                del keys_from_memmap
 
             del self.vals
             vals_from_memmap = np.memmap(f'{keys_vals_prefix}_vals.npy', dtype=np.int32, mode='r', shape=(self.dstore_size, 1))
@@ -131,8 +133,7 @@ class KNNWrapper(object):
     def break_into(self, model):
         self.model = model
         model.broken_into = True
-        last_layer_device = model.hf_device_map['model.layers.'+str(len(model.base_model.layers)-1)]
-        self.device = torch.device('cuda:'+str(last_layer_device) if torch.cuda.is_available() else 'cpu')
+        self.device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
         self.reconstruct_index, self.index = self.setup_faiss()
         self.is_encoder_decoder = model.config.is_encoder_decoder
 
@@ -308,8 +309,7 @@ class KNNSaver(object):
         self.model = model
         model.broken_into = True
         self.is_encoder_decoder = model.config.is_encoder_decoder
-        last_layer_device = model.hf_device_map['model.layers.'+str(len(model.base_model.layers)-1)]
-        self.device = torch.device('cuda:'+str(last_layer_device) if torch.cuda.is_available() else 'cpu')
+        self.device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
         
         # Inject our activation_capturer to capture the activations at every forward pass
         layer_to_capture_fn, capture_input = KNNWrapper.model_layer_to_capture[model.config.model_type][self.knn_keytype]
@@ -388,7 +388,7 @@ class KNNSaver(object):
             self.model.broken_into = None
 
     def build_index(self, num_keys_to_add_at_a_time=1000000, 
-            ncentroids=4096, seed=1, code_size=64, probe=32):
+            ncentroids=1024, seed=1, code_size=64, probe=32):
         logger.info('Building index')
         index_name = get_index_path(self.dstore_dir, self.model.config.model_type, self.dstore_size, self.dimension) 
         

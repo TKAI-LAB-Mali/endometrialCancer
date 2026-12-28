@@ -13,6 +13,8 @@ import glob
 from itertools import zip_longest
 from transformers.generation import utils
 from transformers import AutoTokenizer
+import bisect
+import json
 
 from tqdm import tqdm
 
@@ -35,7 +37,8 @@ class RetomatonWrapper(KNNWrapper):
         self.do_gen = False
         self.no_lookup_counter_history = []
         self.tokenizer = AutoTokenizer.from_pretrained('openai/gpt-oss-20b')
-
+        self.debug = False
+        
     def load_retomaton(self, members=None):
         if members is None:
             available_member_files = glob.glob(f'{self.dstore_dir}/members*')
@@ -47,12 +50,14 @@ class RetomatonWrapper(KNNWrapper):
                         if str(self.dstore_size)+'_' in member:
                             members = member
                             break
-
                 else:
                     members = available_member_files[0]
                 logger.info(f'Found the following cluster members files: {available_member_files}')
                 logger.info(f'Using members file {members}')
-        
+        if self.debug:
+            boundaries_path = get_boundaries_path(self.dstore_dir, self.model.config.model_type, self.dstore_size, self.dimension)
+            with open(boundaries_path, 'rb') as f:
+                self.boundaries = pickle.load(f)
         if members is None:
             self.extend_pointers_using_clusters = lambda pointers: pointers
         else:
@@ -69,6 +74,85 @@ class RetomatonWrapper(KNNWrapper):
         else:
             self.generate_cur_knns = torch.tensor([], dtype=torch.int64)
             self.generate_cur_dists = torch.tensor([], dtype=torch.float32)
+    
+    def example_for_pos(self, pos):
+        if pos < 0 or pos >= self.boundaries[-1]:
+            return None  # out of range
+        return bisect.bisect_right(self.boundaries, pos)
+
+    def export_trace(self, gen_tokens, trace, path, window=8):
+        print('exporting trace')
+        tok = self.tokenizer
+        vals = self.vals.reshape(-1).tolist()
+        starts = [0] + self.boundaries[:-1]
+
+        used, steps = set(), []
+        for t in range(len(gen_tokens)):
+            tr = trace[t] if t < len(trace) else {'kept': [], 'dropped': [], 'n_kept': 0}
+            def to_hits(positions):
+                out = []
+                for pos in positions:
+                    ex = bisect.bisect_right(self.boundaries, pos)
+                    out.append({"example": ex, "offset": pos - starts[ex]})
+                    used.add(ex)
+                return out
+            steps.append({"n_neighbors": tr['n_kept'],
+                        "hits": to_hits(tr['kept']),
+                        "dropped": to_hits(tr['dropped'])})
+
+        examples = []
+        for ex in range(len(self.boundaries)):
+            length = self.boundaries[ex] - starts[ex]
+            toks = [tok.decode([i]) for i in vals[starts[ex]:self.boundaries[ex]]] if ex in used else None
+            examples.append({"id": ex, "length": length, "tokens": toks})
+        logger.info(f"writing to {path}")
+        with open(path, "w") as f:
+            json.dump({"title": "Retomaton trace", "window": window,
+                    "response_tokens": [tok.decode([i]) for i in gen_tokens],
+                    "steps": steps, "examples": examples}, f)
+
+    def show_neighbors(self, gen_tokens, beam_idx_per_step):
+        vals = self.vals.reshape(-1)
+        esc = lambda ids: self.tokenizer.decode(ids.tolist() if hasattr(ids, 'tolist') else ids).replace('\n', '\\n')
+        
+        for t, (tok_id, parent) in enumerate(zip(gen_tokens, beam_idx_per_step)):
+            if parent == -1 or t >= len(self.step_snapshots):
+                break
+            order = self.order_history[t].tolist()
+            snaps = self.step_snapshots[t]
+            slot = next((i for i in range(len(order))
+                        if order[i] == parent and snaps[i]['token'] == tok_id), None)
+            if slot is None:
+                print(f'[{t}] no child of parent {parent} with token {tok_id}')
+                continue
+            snap = snaps[slot]
+            print(f'[{t}] token="{esc([tok_id])}" new_slot={slot} n_neighbors={snap["n_neighbors"]}')
+            for pos in snap['neighbor_idx']:
+                s, e = max(pos - 10, 0), min(pos + 10, vals.numel())
+                print(f'     [example {self.example_for_pos(pos)}] {esc(vals[s:pos])}"{esc(vals[pos:pos+1])}"{esc(vals[pos+1:e])}')
+        
+            
+    def build_trace(self, gen_tokens, beam_idx_per_step):
+        empty = {'kept': [], 'dropped': [], 'n_kept': 0}
+        trace = []
+        for t, (tok_id, parent) in enumerate(zip(gen_tokens, beam_idx_per_step)):
+            if parent == -1 or t >= len(self.step_snapshots):
+                trace.append(dict(empty))
+                continue
+            order = self.order_history[t].tolist()
+            snaps = self.step_snapshots[t]
+            slot = next((i for i in range(len(order))
+                        if order[i] == parent and snaps[i]['token'] == tok_id), None)
+            if slot is None:
+                trace.append(dict(empty))
+                continue
+            sn = snaps[slot]
+            trace.append({
+                'kept':    sn['neighbor_idx'].tolist(),
+                'dropped': sn['dropped_idx'].tolist(),
+                'n_kept':  int(sn['n_neighbors']),
+            })
+        return trace
 
     def pre_forward_hook(self, input_ids=None, attention_mask=None, labels=None, **kwargs):
         if labels is None: # generation
@@ -77,19 +161,27 @@ class RetomatonWrapper(KNNWrapper):
             self.labels = labels.to(self.device) 
         return self.original_forward_func(input_ids=input_ids, labels=labels, attention_mask=attention_mask, **kwargs)
 
-    def post_forward_hook(self, module, input, output):
+    def post_forward_hook(self, module, input_, output):
         batch, time_dim, vocab_size = output.shape
         shift = 0 if self.is_encoder_decoder else 1
+
         lm_logits = output
         lm_logits = torch.nn.functional.log_softmax(lm_logits, dim=-1) # (batch, time, vocab)
         queries = self.activation_capturer.captured.to(torch.float32) # (batch, time, dim) 
-
+        
         if self.do_gen:
             if self.labels.shape[1]>1:
                 # New batch for generation. Emptying the pointers and neighbors
                 self.generate_cur_knns = [] #torch.tensor([], dtype=torch.int64)
+                self.step_snapshots = []  
+                # logger.info(f'Yes it\'s over 1') 
+                # print(self.tokenizer.batch_decode(self.labels))         
             else:
                 order = utils.get_retoMaton_beam_idx() # fetching order of beams from beam seach
+                # print(self.tokenizer.batch_decode(self.labels))
+                if not hasattr(self, 'order_history'):
+                    self.order_history = []
+                self.order_history.append(order.clone().cpu())
                 # Reorder the order of neighbors to match the beam
                 reordered_curr_knns = [self.generate_cur_knns[i] for i in order]
                 reordered_vals_at_knns = [self.all_vals_at_knns[i] for i in order]
@@ -97,15 +189,21 @@ class RetomatonWrapper(KNNWrapper):
                 self.all_vals_at_knns =  reordered_vals_at_knns
                 # Labels hold the token prediction of previous timestep.
                 # If that matches the vals of the knns then it's a valid neighbnor to explore.
+                if self.debug: step_data = {}
                 for idx, (lab, vals) in enumerate(zip(self.labels, self.all_vals_at_knns)):
                     knns = self.generate_cur_knns[idx]
-                    # logger.info(f'Beam {idx} Neighbour: "{self.tokenizer.decode((self.vals[knns.squeeze(0)[0]]))}"')
-                    # logger.info(f'KNNS: {self.vals[knns.squeeze(0)]}')
-                    vals_are_correct_and_pointer_available = (vals == lab) & (knns < self.dstore_size - 1)
-                    self.generate_cur_knns[idx] = knns[vals_are_correct_and_pointer_available]
-                    # logger.info(f'self.generate_cur_knns[idx]: {self.vals[self.generate_cur_knns[idx]]}, labels = {self.labels}')
-                    # logger.info(f'Beam {idx} Neighbour: "{self.tokenizer.decode((self.vals[self.generate_cur_knns[idx]]))}"')
-                    # logger.info(f'Beam {idx} Neighbour: {self.tokenizer.decode((self.vals[self.generate_cur_knns[idx].squeeze(0)[1]-10:self.generate_cur_knns[idx].squeeze(0)[1]].squeeze()))}"{self.tokenizer.decode((self.vals[self.generate_cur_knns[idx].squeeze(0)[1]]))}"')
+                    keep = (vals == lab) & (knns < self.dstore_size - 1)
+                    miss = vals != lab                                   # voted for something else
+                    self.generate_cur_knns[idx] = knns[keep]
+
+                    if self.debug: step_data[idx] = {
+                        'token': lab.item(),
+                        'n_neighbors': keep.sum(),                       # tensors; convert at export
+                        'neighbor_idx': self.generate_cur_knns[idx][:10],
+                        'dropped_idx': knns[miss][:10],                  # nearest non-matching first
+                        'n_dropped': miss.sum(),
+                    }
+                if self.debug: self.step_snapshots.append(step_data)
                 
             nonpad_mask = torch.cat([
                 torch.zeros([batch, time_dim - 1], dtype=torch.bool),
@@ -118,7 +216,6 @@ class RetomatonWrapper(KNNWrapper):
 
             all_knn_probs = []
             self.all_vals_at_knns = []
-            
             for idx, timestep_query in enumerate(queries):
                 perform_search = False
                 extended_pointers = None
@@ -151,14 +248,15 @@ class RetomatonWrapper(KNNWrapper):
                     pointers=extended_pointers,
                     perform_search=perform_search)
                 all_knn_probs.append(cur_knn_log_prob)
-                self.all_vals_at_knns.append(vals_at_knns)
-                
                 if not self.no_pointer:
-                    cur_knns = knns[dists.argsort(descending=True)].unsqueeze(0)
+                    sort_order = dists.argsort(descending=True)
+                    cur_knns = knns[sort_order].unsqueeze(0)
+                    vals_at_knns = vals_at_knns[sort_order]
                     if len(self.generate_cur_knns) < queries.shape[0]:
                         self.generate_cur_knns.append(cur_knns) # 
                     else:
                         self.generate_cur_knns[idx] = cur_knns # update neighbors
+                self.all_vals_at_knns.append(vals_at_knns)
             interpolated_scores = KNNWrapper.interpolate(torch.stack(all_knn_probs).bfloat16(), lm_logits, self.lmbda) # (nonpad, vocab)
             output[nonpad_mask] = interpolated_scores
             del pointers
@@ -230,9 +328,12 @@ class RetomatonWrapper(KNNWrapper):
             if pointers is not None and pointers.numel() > 0:
                 knns = torch.cat([knns, pointers], axis=-1)
                 dists = torch.cat([dists, pointer_dists], axis=-1)
+                # Dedup: same datastore position can appear both as a fresh search result and as a carried-over pointer
+                knns, keep_idx = _dedup_keep_first(knns)
+                dists = dists[keep_idx]
         else:
-            knns = pointers
-            dists = pointer_dists
+            knns, keep_idx = _dedup_keep_first(pointers)
+            dists = pointer_dists[keep_idx]
 
         if self.recompute_dists:
             knns_vecs = torch.from_numpy(self.keys[knns]).to(self.device)
@@ -295,14 +396,14 @@ class RetomatonWrapper(KNNWrapper):
             logger.info('Taking all data for training')
             to_cluster = keys[:]
         else:
-            idx = np.random.RandomState(1).choice(np.arange(self.dstore_size), size=sample_size, replace=False)
+            idx = np.arange(self.dstore_size)[:sample_size]
+            # np.random.RandomState(1).choice(np.arange(self.dstore_size), size=sample_size, replace=False)
             to_cluster = keys[idx]
 
         to_cluster = to_cluster.astype(np.float32)
         logger.info(f'Starting to cluster {sample_size} examples into {num_clusters} clusters')
         kmeans = faiss.Kmeans(self.dimension, num_clusters, niter=20, verbose=True, gpu=True, seed=1)
         kmeans.train(to_cluster)
-
         logger.info(f'Done training, assigning {self.dstore_size} examples to the clusters')
 
         index = IndexFlatL2(self.dimension)
@@ -347,5 +448,20 @@ class RetomatonWrapper(KNNWrapper):
 
         logger.info(f'Done, found {len(cluster_to_members)} clusters, written to {members_filename}')
 
+def get_boundaries_path(dstore_dir, model_type, dstore_size, dimension):
+    return f'{dstore_dir}/endo_{model_type}_{dstore_size}_{dimension}_bounds.pkl'
+
 def get_members_path(dstore_dir, model_type, dstore_size, dimension, sample_size, num_clusters):
     return f'{dstore_dir}/members_{model_type}_{dstore_size}_{dimension}_{sample_size}_{num_clusters}.pkl'
+
+def _dedup_keep_first(x):
+    """Given a 1D tensor, return (deduped_tensor, keep_indices) keeping the first
+    occurrence of each unique value, preserving relative order."""
+    seen = set()
+    keep_idx = []
+    for i, v in enumerate(x.tolist()):
+        if v not in seen:
+            seen.add(v)
+            keep_idx.append(i)
+    keep_idx = torch.tensor(keep_idx, device=x.device, dtype=torch.long)
+    return x[keep_idx], keep_idx

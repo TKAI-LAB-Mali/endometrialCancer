@@ -152,6 +152,7 @@ class DataTrainingArguments:
     Arguments pertaining to what data we are going to input our model for training and eval.
     """
     input_dir: Optional[str] = field(default=None, metadata={"help": "The input folder for pdf path report lookup (a text file)."})
+    op_dir: Optional[str] = field(default=None, metadata={"help": "The output folder to write the result."})
     train_file: Optional[str] = field(default=None, metadata={"help": "The input training data file (a text file)."})
     block_size: Optional[int] = field(
         default=None,
@@ -178,14 +179,23 @@ class DataTrainingArguments:
     report: bool = field(
         default=False, metadata={"help": "Input type Pathology report, task extract key info"}
     )
+    evidence: bool = field(
+        default=False, metadata={"help": "Input type key information -> key_info + evidence"}
+    )
     process_findings: bool = field(
         default=False, metadata={"help": "Input type key information -> Processed info"}
+    )
+    old_stage: bool = field(
+        default=False, metadata={"help": "provides rationale for old stage."}
     )
     restage: bool = field(
         default=False, metadata={"help": "Input type key information -> FIGO 2023 stage"}
     )
     recommend: bool = field(
         default=False, metadata={"help": "Input type FIGO 2023 stage -> treatment recommendation"}
+    )
+    retry: bool = field(
+        default=False, metadata={"help": "retry step"}
     )
 
     def __post_init__(self):
@@ -369,15 +379,59 @@ Now, I will provide the remaining pages, which may contain new information or cl
 Respond strictly in the given Markdown structure. Do not restate the report or add commentary.
 
 Instructions:
-First analyze the report to extract key information.
-Focus on the diagnosis section when present.
-Then analyze the previously extracted information and fill the gaps. 
-Preserve existing correct values and update conflicting or more detailed information.
-Never remove populated fields unless they are explicitly contradicted by the new text.
-Report the information verbatim.
-Use concise medical phrasing exactly as written in the report when possible.
-Mention any key information not already captured at the end with the heading "Other important information".
-Maintain the same headings and indentation style.
+1. Focus on the diagnosis section for findings and gather evidence from other sections.
+2. If the supporting context is same as the findings, only add the section of page details.
+3. If some supporting context is already captured, always append new supporting context when found.
+4. Donot capture any TNM and FIGO staging information.
+5. Then review the previously extracted information and populate any missing fields using the newly identified findings.
+6. Preserve previously extracted values and supporting context.
+7. If additional patient-specific details are found for an already populated field, append the details in the repsective field without removing the original information.
+8. If contradictory patient-specific findings are identified, do not overwrite existing values. Append the contradiction under the appropriate field.
+9. For every extrauterine metastatic lesion, preserve all reported details, including the organ/site, laterality (left/right/bilateral), whether it is metastatic, and the exact tissue layer involved.
+10. Never infer a deeper tissue layer or extent of invasion.
+11. When uncertain between serosal and mucosal involvement, use only the explicit wording in the pathology report and never infer mucosal involvement from serosal, peritoneal, or soft tissue involvement.
+12. Preserve whether involvement represents a metastatic deposit, direct extension, surface implant, or parenchymal invasion.
+13. Uterine Serosal Involvement Status refers ONLY to involvement of the uterine serosa (outer surface of the uterus). Do not populate this field using serosal involvement of the ovary, bowel, bladder, or any other organ.
+14. Mention any key information not already captured under the heading **Other important information**.
+<|end|>
+
+<|start|>user<|message|>**Input Pathology Report:**
+---
+{report}
+---
+
+"""
+    GATHER_EVIDENCE = """<|start|>system<|message|>You are an expert medical information extraction assistant specializing in gynecologic oncology.
+Reasoning: low
+Valid channels: analysis, final. Channel must be included for every message.<|end|>
+
+<|start|>developer<|message|>Your task is to analyze uterine (endometrial) cancer pathology reports. Given the key clinical findings, extract the supporting context from the report.
+Respond strictly in the given Markdown structure.
+
+Instructions:
+1. Extract only information explicitly documented in the report.
+2. Do not infer, assume, or calculate findings that are not directly supported by the text.
+3. Follow the same order as the key findings and provide the supporting context for each finding.
+4. If the supporting context is same as the findings, only add the section of page details.
+4. If some supporting context is already captured, always append the supporting context.
+5. If there is no evidence simply do nothing and restate the key findings and precaptured supporting context as is.
+6. The reports are chunked for easy of processing. 
+
+
+Output Format
+---
+### Key Findings from Pathology Report
+
+**Histological Type:**  
+    (Finding)
+    (Supporting context and section if available)
+
+**Histological Grade(FIGO):**  
+    (Finding)
+    (Supporting context and section if available)
+
+and soon.
+---
 <|end|>
 
 <|start|>user<|message|>**Input Pathology Report:**
@@ -391,56 +445,102 @@ Maintain the same headings and indentation style.
 Reasoning: low
 Valid channels: analysis, final. Channel must be included for every message.<|end|>
 
-<|start|>developer<|message|>Your task is to analyze uterine (endometrial) cancer pathology reports. Identify the diagnosis section and extract only the specific pathologic and molecular features listed below.
+<|start|>developer<|message|>Your task is to analyze uterine (endometrial) cancer pathology reports. Extract the specific pathologic and molecular features listed below along with the supporting context from the report.
 Respond strictly in the given Markdown structure.
 
 Instructions:
-Focus on the diagnosis section.
-Fill every heading and subheading with the specific information mentioned in the report.
-If a detail is not mentioned, write “Not reported.”
-Report the information verbatim.
-Use concise medical phrasing exactly as written in the report when possible.
-Mention any key information not already captured at the end with the heading "Other important information".
-Maintain the same headings and indentation style.
+1. Focus on the diagnosis section for findings and gather evidence from other sections.
+2. If the supporting context is same as the findings, only add the section of page details.
+3. If some supporting context is already captured, always append the supporting context.
+4. Donot capture any TNM and FIGO staging information.
+5. Fill every heading and subheading with the specific information mentioned in the report.
+6. For every extrauterine metastatic lesion, preserve all of the following whenever reported: organ/site, laterality (left/right/bilateral), whether it is metastatic, and the exact tissue layer involved.
+7. Never infer a deeper tissue layer or extent of invasion.
+8. When uncertain between serosal and mucosal involvement, prefer the explicit wording in the pathology report rather than inference.
+9. Preserve whether involvement represents a metastatic deposit, direct extension, surface implant, or parenchymal invasion.
+10. Uterine Serosal Involvement Status refers ONLY to involvement of the uterine serosa (outer surface of the uterus).
+11. If a detail is not mentioned, write "Not reported."
+12. Mention any key information **not already captured** at the end with the heading "Other important information".
+13. Maintain the same headings and indentation style.
 
 Output Format
 ---
 ### Key Findings from Pathology Report
 
 **Histological Type:**  
+(Supporting context and section if available)
 **Histological Grade(FIGO):**  
+(Supporting context and section if available)
 
-**Myometrial Invasion status:**   
+**Myometrial Invasion status:** 
+- Invasion thickness:
+- Wall thickness:
+- Percentage
+(Supporting context and section if available)
 
 **Lymphovascular Space Invasion (LVSI) Status:**  
+(Supporting context and section if available)
+
 **Cervical Stromal Invasion Status:**  
+(Supporting context and section if available)
+
 **Adnexal Involvement Status:**  
-**Uterine Serosal Involvement Status:**  
+(Supporting context and section if available)
+
+**Uterine Serosal Involvement Status:**
+(Supporting context and section if available)
 
 **Lymph Node Metastasis:**  
-- Pelvic:   
-- Pariaortic:  
+- Pelvic: 
+- Pariaortic: 
 - Extra-abdominal:
 - Intra-abdominal:
-
+(Supporting context and section if available)
 
 **Molecular Classification:**  
 - DNA polymerase epsilon (POLE) mutated:
 - Mismatch repair deficient:
 - Copy number high/p53 abnormal:
 - Copy number low/no specific molecular profile.
+(Supporting context and section if available)
 
 Metastasis:
 - Vagina:
 - Parametria:
-- Pelvic Peritoneal metastasis:
-- Extrapelvic Peritoneal Metastasis:
-- Bladder Mucosa:
-- Intestinal/Bowel Mucosa:
+- Bladder:
+  - Metastatic involvement:
+  - Tissue involved:
+  - Mucosal involvement: 
+  - Exact wording
+- Intestine:
+  - Site:
+  - Metastatic involvement:
+  - Tissue involved:
+  - Mucosal involvement: 
+  - Exact wording
+- Bowel
+  - Site:
+  - Metastatic involvement:
+  - Tissue involved:
+  - Mucosal involvement: 
+  - Exact wording
 - Lungs:
 - Liver:
 - Brain:
 - Bone:
+(Supporting context and section if available per metastic site)
+
+- Pelvic Peritoneal metastasis: (Present/Absent/Not reported)
+  - Supporting site(s): (inferred from metastatsis section)
+  - Tissue layer involved:
+  - Exact wording
+(Supporting context and section if available)
+
+- Extrapelvic Peritoneal Metastasis:
+  - Supporting site(s): (inferred from metastatsis section)
+  - Tissue layer involved:
+  - Exact wording
+(Supporting context and section if available)
 
 Other important information:
 ---
@@ -451,33 +551,78 @@ Other important information:
 {report}
 ---
 <|end|>
+<|start|>assistant<|channel|>analysis<|message|>
 """
 
-    IMP_FINDINGS = '''<|start|>system<|message|>You are a clinical reasoning model specialized in gynecologic oncology. Under 'Histological Type' along with the reported type mention if it's non-aggressive or aggressive type in paranthesis.
+    IMP_FINDINGS = '''<|start|>system<|message|>You are a gynecologic oncology data assistant. Given extracted findings from an endometrial cancer report, your task is derive myometrial invasion percentage, LVSI extent, pelvic and extra-pelvic peritoneal metastasis if not already stated.
 Knowledge cutoff: 2026-2023
 Current date: {cur_date}
 Reasoning: medium
 Valid channels: analysis, final. Channel must be included for every message.<|end|>
 
-<|start|>developer<|message|>Given key uterine cancer features from a pathology report, retain the important details and ommit unnecessary information.
+<|start|>developer<|message|>Given key clinical findings from a uterine cancer pathology report, retain the important details and derive based on the instructions:
 
 1. Maintain the same headings and indentation style.
-2. Fields that are not reported can be ommitted.
-3. State the valid fields verbatim and do not add any commentary or interpretation.
-4. Maintain the same headings and indentation style.
-5. Do not rewrite the reported name but append the aggressiveness.
-5. Non-aggressive histological types are composed of low-grade (grades 1 and 2) Endometrioid carcinoma (EEC).
-6. Aggressive histological types are composed of high-grade EECs(grade 3), serous carcinoma (SC), clear cell carcinoma (CCC), mixed carcinoma (MC), undifferenti-ated carcinoma (UC), carcinosarcoma (CS), other unusual types,such as mesonephric-like and gastrointestinal mucinous type car-cinomas
-7. Metastasis can be through direct extension, lymphatic or transcoelomic spread. The mode of spread does not need to be specified but the involved site should be mentioned under the appropriate heading.
-8. Omental involvement implies extrapelvic peritoneal metastasis and should be mentioned under respective metastasis heading.
-
+2. Do not add additional headings.
+3. Fields that are not reported can be ommitted.
+4. If a finding is not identified, it is a negative and should be kept as is.
+5. State the valid fields verbatim and do not add any commentary or interpretation.
+6. Maintain the same headings and indentation style.
+7. Do not change the reported hystological type but append the aggressiveness.
+8. Non-aggressive histological types are composed of low-grade (grades 1 and 2) Endometrioid carcinoma (EEC).
+9. Aggressive histological types are composed of high-grade EECs (grade 3), serous carcinoma (SC~), clear cell carcinoma (CCC), mixed carcinoma (MC), undifferenti-ated carcinoma (UC), carcinosarcoma (CS), other unusual types,such as mesonephric-like and gastrointestinal mucinous type carcinomas.
+10. If there are multiple cancers reported, idicate aggressiveness based on the higher risk cancer.
+11. Substantial LVSI may be stated as present, identified, angiolymphatic invasion, multifocal, multifoci, substantial, extensive, diffuse or massive. Add '- subtantial' to LVSI field.
+12. Focal LVSI may be stated as probable. Add '- focal' to LVSI field.
+13. Metastasis can be through direct extension, lymphatic or transcoelomic spread. The mode of spread does not need to be specified but the involved site should be mentioned under the appropriate heading.
+14. If the omentum is involved by carcinoma, then it represents extra-pelvic peritoneal disease and should be captured under a metastasis.
+15. Metastatic deposits, implants, or nodules on the serosa/peritoneal surface of pelvic organs (e.g., sigmoid serosa, bladder serosa, rectal serosa, cul-de-sac, pelvic sidewall) should be recorded as Pelvic Peritoneal Metastasis.
+16. Based on the organs involved indicate the pelvic and extra-pelvic peritoneal meastases in detail.
+17. Do not ommit 'Other important information' unless it's already stated in the named fields.
 
 <|end|>
 
 <|start|>user<|message|>
+Key clinical findings:
 {key_features}
 <|end|>
+<|start|>assistant<|channel|>analysis<|message|>
 '''
+
+    OLD_STAGE = """<|start|>system<|message|>You are a clinical reasoning model specialized in gynecologic oncology. 
+Knowledge cutoff: 2023-2018
+Current date: {cur_date}
+Reasoning: low
+Valid channels: analysis, final. Channel must be included for every message.<|end|>
+
+<|start|>developer<|message|>Given key clinical features extracted from a uterine cancer pathology report and an oncologist-assigned FIGO 2018 stage, provide a concise clinical rationale explaining how the reported findings support the assigned stage.
+
+Use the FIGO 2018 staging system definitions below when forming the rationale.
+
+Stage I Tumor confined to the corpus uteri. Stage IA No or less than half myometrial invasion. Stage IB Invasion equal to or more than half of the myometrium. Stage II Tumor invades cervical stroma, but does not extend beyond the uterus. Stage III Local and/or regional spread of the tumor. Positive cytology has to be reported separately without changing the stage. Stage IIIA Tumor invades the serosa of the corpus uteri and/or adnexae. Stage IIIB Vaginal involvement and/or parametrial involvement. Stage IIIC Metastases to pelvic and/or para-aortic lymph nodes. Stage IIIC1 Positive pelvic nodes. Stage IIIC2 Positive para-aortic nodes with or without positive pelvic lymph nodes. Stage IV Tumor invades bladder and/or bowel mucosa, and/or distant metastases. Stage IVA Tumor invasion of bladder and/or bowel mucosa. Stage IVB Distant metastasis, including intra-abdominal metastases and/or inguinal nodes).Endocervical glandular involvement only should be considered as Stage I and no longer as Stage II.
+
+Instructions:
+1. Analyze all provided clinical and pathological findings.
+2. Apply the FIGO 2018 staging criteria strictly using only the explicitly stated findings.
+3. Explain how the documented findings support the assigned stage.
+4. Use concise clinical reasoning language.
+5. Clarify any unclear or missing findings that are relevant to FIGO 2018 stage.
+6. Do not restate the full feature list.
+7. Do not add commentary outside the requested structure.
+8. All stages apply irrespective of tumor grade.
+9. Ignore the extracted 'Extracted Histological Stage' if there's a conflict.
+
+Output Format:
+
+**2018 FIGO Stage rationale:**
+- concise rationale explaining why the reported findings correspond to the assigned stage
+
+<|end|>
+<|start|>user<|message|>The key features and old 2018 FIGO stage from the pathology report are:
+
+{key_features}
+<|end|>
+<|start|>assistant<|message|>Let's """
 
     STAGING="""<|start|>system<|message|>You are a clinical reasoning model specialized in gynecologic oncology.
 Knowledge cutoff: 2026-2023
@@ -485,30 +630,39 @@ Current date: {cur_date}
 Reasoning: medium
 Valid channels: analysis, final. Channel must be included for every message.<|end|>
 
-<|start|>developer<|message|>Given key uterine cancer features from a pathology report, determine the FIGO 2023 Uterine Cancer Stage.
+<|start|>developer<|message|>Given key uterine cancer features from a pathology report with an outdated FIGO 2018 stage, determine the FIGO 2023 Uterine Cancer Stage.
 Respond strictly in the given Markdown structure. Do not restate the features or add commentary.
 
-Let's recall FIGO 2023 staging for endometrial carcinoma. Stage I Confined to the uterine corpus and ovary. Stage IA Disease limited to the endometrium OR non-aggressive histological type, i.e. low-grade endometroid, with invasion of less than half of myometrium with no or focal lymphovascular space involvement (LVSI) OR good prognosis disease. Stage IA1 Non-aggressive histological type limited to an endometrial polyp OR confined to the endometrium. Stage IA2 Non-aggressive histological types involving less than half of the myometrium with no or focal LVSI. Stage IA3 Low-grade endometrioid carcinomas limited to the uterus and ovary. Stage IB Non-aggressive histological types with invasion of half or more of the myometrium, and with no or focal LVSI. Stage IC Aggressive histological types limited to a polyp or confined to the endometrium. Stage II Invasion of cervical stroma without extrauterine  =extension OR with substantial LVSI OR aggressive histological types with myometrial invasion. Stage IIA Invasion of the cervical stroma of non-aggressive histological types. Stage IIB Substantial LVSI of non-aggressive histological types. Stage IIC Aggressive histological types with any myometrial involvement. Stage III Local and/or regional spread of the tumor of any histological subtype. Stage IIIA Invasion of uterine serosa, adnexa, or both by direct extension or metastasis. Stage IIIA1 Spread to ovary or fallopian tube (except when meeting stage IA3 criteria). Stage IIIA2 Involvement of uterine subserosa or spread through the uterine serosa. Stage IIIB Metastasis or direct spread to the vagina and/or to the parametria or pelvic peritoneum. Stage IIIB1 Metastasis or direct spread to the vagina and/or the parametria. Stage IIIB2 Metastasis to the pelvic peritoneum. Stage IIIC Metastasis to the pelvic or para-aortic lymph nodes or both. Stage IIIC1 Metastasis to the pelvic lymph nodes. Stage IIIC1i Micrometastasis. Stage IIIC1ii Macrometastasis. Stage IIIC2 Metastasis to para-aortic lymph nodes up to the renal vessels, with or without metastasis to the pelvic lymph nodes. Stage IIIC2i Micrometastasis. Stage IIIC2ii Macrometastasis. Stage IV Spread to the bladder mucosa and/or intestinal mucosa and/or distance metastasis. Stage IVA Invasion of the bladder mucosa and/or the intestinal/bowel mucosa. Stage IVB Abdominal peritoneal metastasis beyond the pelvis. Stage IVC Distant metastasis, including metastasis to any extra- or intra-abdominal lymph nodes above the renal vessels, lungs, liver, brain, or bone
+Following are FIGO 2023 staging for endometrial carcinoma. Stage I Confined to the uterine corpus and ovary. Stage IA Disease limited to the endometrium OR non-aggressive histological type, i.e. low-grade endometroid, with invasion of less than half of myometrium with no or focal lymphovascular space involvement (LVSI) OR good prognosis disease. Stage IA1 Non-aggressive histological type limited to an endometrial polyp OR confined to the endometrium. Stage IA2 Non-aggressive histological types involving less than half of the myometrium with no or focal LVSI. Stage IA3 Low-grade endometrioid carcinomas limited to the uterus and ovary. Stage IB Non-aggressive histological types with invasion of half or more of the myometrium, and with no or focal LVSI. Stage IC Aggressive histological types limited to a polyp or confined to the endometrium. Stage II Invasion of cervical stroma without extrauterine  =extension OR with substantial LVSI OR aggressive histological types with myometrial invasion. Stage IIA Invasion of the cervical stroma of non-aggressive histological types. Stage IIB Substantial LVSI of non-aggressive histological types. Stage IIC Aggressive histological types with any myometrial involvement. Stage III Local and/or regional spread of the tumor of any histological subtype. Stage IIIA Invasion of uterine serosa, adnexa, or both by direct extension or metastasis. Stage IIIA1 Spread to ovary or fallopian tube (except when meeting stage IA3 criteria). Stage IIIA2 Involvement of uterine subserosa or spread through the uterine serosa. Stage IIIB Metastasis or direct spread to the vagina and/or to the parametria or pelvic peritoneum. Stage IIIB1 Metastasis or direct spread to the vagina and/or the parametria. Stage IIIB2 Metastasis to the pelvic peritoneum. Stage IIIC Metastasis to the pelvic or para-aortic lymph nodes or both. Stage IIIC1 Metastasis to the pelvic lymph nodes. Stage IIIC2 Metastasis to para-aortic lymph nodes up to the renal vessels, with or without metastasis to the pelvic lymph nodes. Stage IV Spread to the bladder mucosa and/or intestinal mucosa and/or distance metastasis. Stage IVA Invasion of the bladder mucosa and/or the intestinal/bowel mucosa. Stage IVB Abdominal peritoneal metastasis beyond the pelvis. Stage IVC Distant metastasis, including metastasis to any extra- or intra-abdominal lymph nodes above the renal vessels, lungs, liver, brain, or bone
 FIGO endometrial cancer stage with molecular classification. Stage designation Molecular findings in patients with early endometrial cancer (Stages I and II after surgical staging) Stage IAm_POLEmut: POLEmut endometrial carcinoma, confined to the uterine corpus or with cervical extension, regardless of the degree of LVSI or histological type. Stage IICm_p53abn: p53abn endometrial carcinoma confined to the uterine corpus with any myometrial invasion, with orwithout cervical invasion, and regardless of the degree of LVSI or histological type.
-FIGO Stages I and II are based on surgical/anatomical and histological findings. In case the molecular classification reveals POLEmut or p53abn status, the FIGO stage is modified in the early stage of the disease. This is depicted in the FIGO stage by the addition of "m" for molecularclassification, and a subscript is added to denote POLEmut or p53abn status, as shown below. MMRd or NSMP status do not modify early FIGOstages; however, these molecular classifications should be recorded for the purpose of data collection. When molecular classification revealsMMRd or NSMP, it should be recorded as Stage Im_MMRd or Stage Im_NSMP and Stage IIm_MMRd or Stage IIm_NSMP.
+FIGO Stages I and II are based on surgical/anatomical and histological findings. In case the molecular classification reveals POLEmut or p53abn status, the FIGO stage is modified in the early stage of the disease. This is depicted in the FIGO stage by the addition of "m" for molecular classification, and a subscript is added to denote POLEmut or p53abn status, as shown below. MMRd or NSMP status do not modify early FIGO stages; however, these molecular classifications should be recorded for the purpose of data collection. When molecular classification reveals MMRd or NSMP, it should be recorded as Stage Im_MMRd or Stage Im_NSMP and Stage IIm_MMRd or Stage IIm_NSMP.
+FIGO Stages III and IV are based on surgical/anatomical findings. The stage category is not modified by molecular classification; however, the molecular classification should be recorded if known. When the molecular classification is known, it should be recorded as Stage IIIm or Stage IVm with the appropriate subscript for the purpose of data collection. For example, when molecular classification reveals p53abn, it should be recorded as Stage IIIm_p53abn or Stage IVm_p53abn.
 
 Instructions:
-Analyze the key features provided.
-Use the official 2023 FIGO staging guidelines that combine anatomic extent and molecular subtype (POLEmut, p53abn, MMRd, NSMP).
-Output the final stage notation exactly as defined in FIGO 2023 (e.g., IA2, IIIC1, IVB, IAm_POLEmut, IICm_p53abn) and specify grade separately.
-If the stage qulifies for multiple stages/substages pick the advanced stage.
-Do not derrive molecular classification unless specified.
-Use concise medical phrasing when possible.
-Maintain the same headings and indentation style.
+1. Analyze all provided pathological and clinical findings.
+2. Use the provided FIGO 2018 stage only as the primary anatomical staging reference,.
+3. Treat the provided FIGO 2018 stage as a high-confidence pathological summary when explicitly reported.
+4. Use detailed clinical/pathological findings to refine or validate the reported stage.
+5. If individual measurements or findings conflict with the explicitly reported pathological stage, prioritize the reported pathological stage unless there is strong direct evidence that the reported stage is impossible under FIGO 2023 criteria.
+6. Re-stage the case strictly according to FIGO 2023 uterine cancer staging guidelines.
+7. Incorporate all explicitly stated pathological findings.
+8. Apply FIGO 2023 molecular classification rules only when molecular findings are explicitly provided.
+9. Do not infer or assume:
+   - Molecular subtype
+   - Extent of LVSI
+   - Any detail unless explicitly specified
+11. Use the exact FIGO 2023 notation where applicable, including **substages** and molecular suffixes/subtypes explicitly.
+13. Return only one final FIGO 2023 stage designation.
 
 Output Format
 
-**FIGO2023Stage**: ,
-**TumorGrade**: ,
-**MolecularModifierApplied**: ,
-**MolecularSubtype**: ,
-**Rationale**: "Concise explanation of how key features determine stage and grade",
-**MissingInformation**: ["list any missing or ambiguous fields"]
+**Anatomic Stage (FIGO 2023):**
+
+**Molecular-Integrated Stage (FIGO 2023):**
+
+**FIGO 2023 Stage:** 
+
+**Rationale:**
 
 ---
 
@@ -520,7 +674,7 @@ Output Format
 
 ---
 <|end|>
-<|start|>assistant<|message|>"""
+<|start|>assistant<|channel|>analysis<|message|>"""
 
     DISCLAIMER = "⚠️ This tool is for educational purposes only. All staging decisions must be confirmed by a qualified gynecologic oncologist using the full FIGO 2023 guidelines"
 
@@ -528,7 +682,7 @@ Output Format
         return len(text.split())
 
 
-    def format_extraction(report, max_words=1200):
+    def format_extraction(report, max_words=1100):
         # print(word_count(report))
 
         if word_count(report) <= max_words:
@@ -557,19 +711,26 @@ Output Format
             parts.append("\n".join(current_part))
 
         formatted_reports = []
+        # print(len(parts))
         for i, part in enumerate(parts):
-            if i == 0:
+            if i == 0 and data_args.report:
                 formatted_reports.append(KEY_INFO.format(report=part))
-            else:
+            elif data_args.report:
                 formatted_reports.append(RELAY_KEY_INFO_NEW.format(report=part))
-
+            else:
+                formatted_reports.append(GATHER_EVIDENCE.format(report=part))
         return formatted_reports
 
     def load_keyinfo(key_info):
         report = ""
         key_info = re.sub(r"\n```File Name: TCGA-[A-Z0-9]{2}-[A-Z0-9]{4}```\n\n?", '', key_info, flags=re.MULTILINE)
-        if data_args.process_findings:
+
+        if data_args.evidence:
+            return key_info
+        elif data_args.process_findings:
             report= IMP_FINDINGS.format(cur_date = time.strftime('%Y-%m-%d'), key_features = key_info)
+        elif data_args.old_stage:
+            report = OLD_STAGE.format(cur_date = time.strftime('%Y-%m-%d'), key_features = key_info)
         else:
             report= STAGING.format(cur_date = time.strftime('%Y-%m-%d'), key_features = key_info)
         return report
@@ -602,7 +763,7 @@ Output Format
             knn_wrapper.load_retomaton()
 
     
-    def parse_stage(actual, predicted):
+    def parse_stage_old(actual, predicted):
         if not predicted:
             return 0
 
@@ -625,70 +786,294 @@ Output Format
                 else:
                     return 0.33
         return 0
+    
+    
+    pattern = r'^(IV|I{1,3})([A-Z]+?)([0-9A-Za-z]*?)$'
+
+    def parse_stage(value):
+        match = re.match(pattern, value)
+        if not match:
+            return None
+        
+        stage = match.group(1) or None
+        letter = match.group(2) or None
+        extra = match.group(3) or None
+        # molecular = match.group(4) or None
+
+        if extra == "":
+            extra = None
+        
+
+        return {
+            "stage": stage,
+            "letter": letter,
+            "extra": extra,
+            # "molecular": molecular,
+        }
+
+
+    def stage_score(actual, predicted):
+        pred = parse_stage(predicted)
+        gold = parse_stage(actual)
+
+        if not pred or not gold:
+            return 0
+
+        # Stage must match first
+        if pred["stage"] != gold["stage"]:
+            return 0
+
+        # Full exact match
+        if pred == gold:
+            return 1.0
+
+        # Collect comparable non-stage components from actual
+        actual_components = []
+        matched_components = 0
+
+        for key in ["stage","letter", "extra"]:
+            if gold[key] is not None:
+                actual_components.append(key)
+                if pred[key] == gold[key]:
+                    matched_components += 1
+
+        # If actual only has main stage
+        if not actual_components:
+            return 1.0
+
+        # Partial score: stage matched, now score remaining actual components
+        return (matched_components) / (len(actual_components))
+    
+    def check_result(content, actual_stage, correction_stage = 'UND'):
+        if len(content.split())>500:
+            return None
+        content = content.replace('*', '')
+        content = content.replace('<sub>','')
+        content = content.replace("</sub>","")
+        content = content.replace("_", '')
+        content = content.replace('\\n','\n')
+        content = content.replace("\u2011","-")
+        content = content.replace('\u202f', ' ')
+        content = content.replace('MolecularModifier','Molecular-Integrated')
+        stages = re.findall(
+            r"(?:Anatomic Stage \(FIGO 2023\)|Molecular-Integrated Stage \(FIGO 2023\)|FIGO 2023 Stage)\s*:\s*Stage\s+([A-Za-z0-9_]+)",
+            content
+        )
+        if len(stages)==0:
+            pattern = re.compile(
+                r"(?:Anatomic Stage \(FIGO 2023\)|Molecular-Integrated Stage \(FIGO 2023\)|FIGO 2023 Stage)\s*:\s*\**\s*([^\n\r]+?)\s*(?=\n\s*\n|$)",
+                re.IGNORECASE
+            )
+
+            stages = [
+                re.sub(r"\s+", "", m.strip())
+                for m in pattern.findall(content)
+            ]
+        if len(stages)==0:
+            pattern = re.compile(
+                r"(?:Anatomic Stage \(FIGO 2023\)|Molecular[--–—]Integrated Stage \(FIGO 2023\)|FIGO 2023 Stage)"
+                r"\s*:\s*"
+                r"([^\n\r]+)",
+                re.IGNORECASE
+            )
+            stages = [
+                re.sub(r"\s+", "", m.strip())
+                for m in pattern.findall(content)
+            ]
+        mapping = {'1':'I', '2' : 'II', '3' : 'III', '4' : 'IV'}
+        actual_stage = mapping.get(actual_stage[0], actual_stage[0]) + actual_stage[1:]
+        match = next(
+            (stage for stage in stages[:3] if actual_stage == stage),
+            None
+        )
+        if not match:
+            stages1 = [
+                stage.strip()[:-1] if stage.endswith(("1", "2", "3")) else stage
+                for stage in stages[:3]
+            ]
+            print(stages1)
+            if actual_stage.endswith(("1", "2", "3")):
+                actual_stage1 = actual_stage[:-1]
+            else:
+                actual_stage1 = actual_stage
+            match = next(
+                (stage for stage in stages1[:3] if actual_stage1 == stage),
+                None
+            )
+        if match:
+            print(stages[:3], actual_stage, match, 1)
+
+            return {'Prediction':stages[:3], 'Actual stage': actual_stage, 'Predicted stage': match, 'Accuracy': 1}
+        else:
+            if correction_stage != 'UND' and stages[0]==correction_stage:
+                print(stages[:3], correction_stage,stages[0], 1)
+                return {'Prediction':stages[:3], 'Actual stage': actual_stage, 'Predicted stage': stages[0], 'Accuracy': 1, 'Correction': correction_stage, 'Coorected Accuracy': 1}            
+            elif stages:
+                return {'Prediction':stages[:3], 'Actual stage': actual_stage, 'Predicted stage': re.sub(r"[^A-Za-z0-9\s]", "", stages[0]), 'Accuracy': 0}
+            else:
+                return {'Prediction':stages[:3], 'Actual stage': actual_stage, 'Predicted stage': 'UND', 'Accuracy': 0}
 
     def write_result(root, output, filename, idx=0, actual_stage=None):
         mode = 'w'
-        if not os.path.exists(root):
-            os.makedirs(root)
         if knn_args.retomaton:
             dir = root + f"/reto{knn_args.dstore_size}_{knn_args.lmbda}"
-            if not os.path.exists(dir):
-                os.makedirs(dir)
+            root = dir
         else:
-            dir = root + "/lm"
-            if not os.path.exists(dir):
-                os.makedirs(dir)
+            dir = root + "/misc"
+            root = root + '/main'
+        if not os.path.exists(dir):
+            os.makedirs(dir)
+        if not os.path.exists(root):
+            os.makedirs(root)
+        logger.info(f'Writing to {root}')
         if data_args.report:
-            with open(root + f"/key_info.md", mode) as file:
-                file.write(f"\n\n```File Name: {filename}```\n\n")
-                file.write(output.split('assistantfinal')[-1])
+            if idx == 0:
+                with open(root + f"/{file_name}_key_info.md", mode) as file:
+                    file.write(f"\n\n```File Name: {filename}```\n\n")
+                    if 'assistantfinal' in output:
+                        file.write(output.split('assistantfinal')[-1])
+                    elif 'final' in output:
+                        file.write(output.split('final')[-1])
+            else:
+                with open(root + f"/{file_name}_key_info{idx}.md", mode) as file:
+                    file.write(f"\n\n```File Name: {filename}```\n\n")
+                    file.write(output.split('assistantfinal')[-1])
             with open(dir + f"/{filename}_findings_cot.txt", 'w') as file:
                 file.write(output.split('assistantfinal')[0].split('<|channel|>analysis')[-1])
-        if data_args.process_findings:
+        if data_args.evidence:
             if idx == 0:
-                with open(root + f"/processed_info.md", mode) as file:
+                with open(root + f"/{file_name}_evidence.md", mode) as file:
                     file.write(f"\n\n```File Name: {filename}```\n\n")
-                    file.write(output.split('assistantfinal')[-1])
+                    if 'assistantfinal' in output:
+                        file.write(output.split('assistantfinal')[-1])
+                    elif 'final###' in output:
+                        file.write(output.split('final')[-1])
             else:
-                with open(root + f"/processed_info{idx}.md", mode) as file:
+                with open(root + f"/{file_name}_evidence{idx}.md", mode) as file:
                     file.write(f"\n\n```File Name: {filename}```\n\n")
-                    file.write(output.split('assistantfinal')[-1])
+                    if 'assistantfinal' in output:
+                        file.write(output.split('assistantfinal')[-1])
+                    elif 'final###' in output:
+                        file.write(output.split('final')[-1])
+            with open(dir + f"/{filename}_evidence_cot.txt", 'w') as file:
+                file.write(output.split('assistantfinal')[0].split('<|channel|>analysis')[-1])
+        if data_args.process_findings:
+            with open(root + f"/{file_name}_processed_info.md", mode) as file:
+                file.write(f"\n\n```File Name: {filename}```\n\n")
+                file.write(output.split('assistantfinal')[-1])
             with open(dir + f"/{filename}_findings_processed_cot.txt", 'w') as file:
                 file.write(output.split('assistantfinal')[0].split('<|channel|>analysis')[-1])
+        if data_args.old_stage:
+            with open(root + f"/{file_name}_old_stage_info.md", mode) as file:
+                # file.write(f"\n\n```File Name: {filename}```\n\n")
+                file.write(output.split('assistantfinal')[-1])
+            with open(dir + f"/{filename}_old_stage_cot.txt", 'w') as file:
+                file.write(output.split('assistantfinal')[0].split('<|channel|>analysis')[-1])
         if data_args.restage:
-            with open(dir + f"/restage.md", mode) as file:
+            with open(root + f"/{file_name}_restage.md", mode) as file:
                 file.write(f"\n\n```File Name: {filename}```\n\n")
                 file.write(output.split('assistantfinal')[-1])
             with open(dir + f"/{filename}_restage_cot.txt", 'a') as file:
                 file.write(output.split('assistantfinal')[0].split('<|start|>assistant<|message|>')[-1])
-            to_path = f"reto{knn_args.dstore_size}_{knn_args.lmbda}_results.csv" if knn_args.retomaton else f"restage_results.csv"
+            to_path = f"bibm_reto_test.csv" if knn_args.retomaton else f"bibm_icl_test.csv"
             print(f"logging results to {to_path}")
             if os.path.exists(to_path):
                 mode = 'a'
+            check = check_result(output, actual_stage)
+            if check is None:
+                return
+            to_csv = {'File': filename} | check
             with open(to_path, mode=mode, newline='', encoding='utf-8') as csv_file:
-                # print("writing output")
-                writer = csv.DictWriter(csv_file, fieldnames=['File', 'Actual stage', 'RetoMaton stage', 'Accuracy'])
+                
+                writer = csv.DictWriter(csv_file, fieldnames=to_csv.keys())
                 mapping = {'1':'I', '2' : 'II', '3' : 'III', '4' : 'IV'}
                 actual_stage = mapping.get(actual_stage[0], actual_stage[0]) + actual_stage[1:]
-                # print(f"actual stage: {actual_stage}")
                 if mode == 'w':
                     writer.writeheader()
-                output = output.replace('*', '')
-                match = re.search(r'FIGO2023Stage\s*:\s*([A-Za-z0-9]+)', output)
-                stage = 'UND'
-                if match:
-                    stage = match.group(1)
-                accuracy = 1 if stage == actual_stage else parse_stage(actual_stage, stage)
-                print(f"actual stage: {actual_stage}, predicted stage: {stage}, accuracy: {accuracy}")
-                writer.writerow({'File': filename, 'Actual stage': actual_stage, 'RetoMaton stage': stage, 'Accuracy': accuracy})
-            
+                writer.writerow(to_csv)
+
+    def update_molecular_section_old(text_block, molec):
+
+        # 0=null, 1=p53, 2=MMRd, 3=NSMP, 4=POLE
+        updates = {}
+        if '0' in molec:
+            return text_block
+        if '1' in molec:
+            updates["Copy number high/p53 abnormal"] = "Positive"
+        if '2' in molec:
+            updates["Mismatch repair deficient"]= "Positive",
+        if '3' in molec:
+            updates["Copy number low/no specific molecular profile"]= 'Positve'
+        if '4' in molec:
+            updates["DNA polymerase epsilon (POLE) mutated"]= 'Positive',
+
+        lines = text_block.split("\n")
+        new_lines = []
+
+        for line in lines:
+            updated = False
+
+            for key, val in updates.items():
+                if key in line:
+                    if pd.notna(val) and str(val).lower() not in ["none", "not reported", "no", "0"]:
+                        # Replace "Not reported" OR append
+                        if "not reported" in line.lower() or 'none' in line.lower() or 'no' in line.lower():
+                            line = f"- {key}: {val}"
+                        else:
+                            line = f"{line}; {val}"
+                    # else → keep as is (Not reported)
+                    updated = True
+                    break
+
+            new_lines.append(line)
+
+        return "\n".join(new_lines)
+        
+    def update_molecular_section(text_block, molec):
+
+        # 0=null, 1=p53, 2=MMRd, 3=NSMP, 4=POLE
+        updates = {}
+        if '0' in molec:
+            return text_block
+        if '1' in molec:
+            updates["Copy number high/p53 abnormal"] = "Positive"
+        if '2' in molec:
+            updates["Mismatch repair deficient"]= "Positive"
+        if '3' in molec:
+            updates["Copy number low/no specific molecular profile"]= 'Positive'
+        if '4' in molec:
+            updates["DNA polymerase epsilon (POLE) mutated"]= 'Positive'
+        molec_text = """**Molecular Classification:**"""
+
+        for key,value in updates.items():
+            molec_text+= f"""
+- {key}: {value}"""
+
+        if '**FIGO Stage(2018)**' not in text_block:
+            text_block +=molec_text
+        else:
+            text = text_block.split('**FIGO Stage(2018)**')
+            text_block = f"""{text[0]}{molec_text}
+
+**FIGO Stage(2018)**{text[-1]}"""
+        return text_block
+    
+    def update_old_stage(text_block, stage_2018):
+        if stage_2018 != 'UND':
+            mapping = {'1':'I', '2' : 'II', '3' : 'III', '4' : 'IV'}
+            stage_2018 = mapping.get(stage_2018[0], stage_2018[0]) + stage_2018[1:]
+        text_block+=f"""
+
+**FIGO Stage(2018)**: {stage_2018}
+"""
+        return text_block
 
     def find_files(root_directory, ext):
         file_list = []
 
         # Validate root directory exists
         if not os.path.exists(root_directory):
-            raise FileNotFoundError(f"Directory not found: {root_directory}")
+            return file_list
 
         print(f"Scanning directory: {root_directory}")
 
@@ -698,7 +1083,7 @@ Output Format
             for filename in filenames:
                 # Case-insensitive TXT detection to handle .TXT, .txt, .Txt, etc.
                 if filename.lower().endswith(ext):
-                    if ('lm' in dirpath or 'reto' in dirpath) and ext == ".txt":
+                    if ('claude' in dirpath or 'reto' in dirpath or 'new' in dirpath or 'lm' in dirpath) and ext == ".txt":
                         continue
                     txt_path = os.path.join(dirpath, filename)
                     file_list.append(txt_path)
@@ -709,51 +1094,101 @@ Output Format
     time = datetime.datetime.now()
     
     if model_args.do_gen is not None:
-        batch_size = 1
+        batch_size = 2
         num_beams = 5
-        outputs = []
         tokenizer.padding_side='left'
         
         text_generator = pipeline("text-generation", model=model, tokenizer=tokenizer)
-        
-        retry_idx = []
         if data_args.report:
             ext = ".txt"
+        elif data_args.evidence:
+            ext = "key_info.md"
+            ext_1 = ".txt"
         elif data_args.process_findings:
             ext = "key_info.md"
-        elif data_args.restage:
+        elif data_args.old_stage:
             ext = "processed_info.md"
+        elif data_args.restage:
+            ext = "old_stage_info.md"
 
-        if data_args.input_dir is not None:
-            files = find_files(root_directory = data_args.input_dir, ext = ext)
-            num_files = len(files)
-        elif data_args.train_file is not None:
+        if data_args.train_file:
             file_df = pd.read_csv(data_args.train_file, header='infer')
-            # file_df = file_df[~file_df['2023 FIGO stage postop'].str.contains('m', na=False)].reset_index(drop=True)
-            files = file_df['path'].tolist()
-            list = []
-            for idx in [18, 27, 31, 92, 109]:
-                file =  files[idx]   
+            # file_df = file_df.head(2)
+            num_files = file_df.shape[0]
+        if not data_args.report:
+            f = find_files(data_args.input_dir, ext)
+        
+        for idx, row in file_df.iterrows():
+            try:
+                file_path = row['path'] 
+                file_name = row['Numerical identifer']
+                stage = row['2023 FIGO stage postop']
+                # if stage not in ['1B', '2B']:
+                #     continue
+                file_dir = '/data/rushitha/cancer/qwen-ocr/' + file_path
+                if data_args.report:
+                    path = data_args.op_dir + '/main' if data_args.op_dir else file_dir
+                    output_file = os.path.join(
+                        path,
+                        f"{file_name}_key_info.md"
+                    )
+                    # print(output_file)
+                elif data_args.evidence:
+                    path = data_args.op_dir + '/evidence' if data_args.op_dir else file_dir
+                    output_file = os.path.join(
+                        path,
+                        f"{file_name}_evidence.md"
+                    )
+                elif data_args.process_findings:
+                    path = data_args.op_dir + '/main' if data_args.op_dir else file_dir
+                    output_file = os.path.join(
+                        path,
+                        f"{file_name}_processed_info.md"
+                    )
+                elif data_args.old_stage:
+                    path = data_args.op_dir + '/evidence' if data_args.op_dir else file_dir
+                    output_file = os.path.join(
+                        path,
+                        f"{file_name}_old_stage_info.md"
+                    )
+                elif data_args.restage:
+                    prefix_path = data_args.op_dir + '/main' if data_args.op_dir else file_dir
+                    if knn_args.retomaton:
+                        prefix_path += '/reto'+str(knn_args.dstore_size)+'_'+str(knn_args.lmbda)+'/'
+                    output_file = os.path.join(
+                        prefix_path,
+                        f"{file_name}_restage.md"
+                    )
+                if output_file:
+                    if os.path.exists(output_file) and not data_args.retry:
+                        logger.info(f"Skipping {output_file}, already processed")
+                        continue
+                if data_args.report:
+                    f = find_files(file_dir, ext)
+                    if len(f)!=0: file = f[0]
+                    else: continue
+                elif data_args.evidence:
+                    f1 = find_files(file_dir, ext_1)
+                    if len(f1)!=0: file1 = f1[0]
+                    else: continue
+                    file = data_args.input_dir + '/' + file_name + '_' + ext
+                    if file not in f:
+                        print(file, "not found")
+                        continue
+                else:
+                    file = data_args.input_dir + '/' + file_name + '_' + ext
+                    if file not in f:
+                        print(file, "not found")
+                        continue
                 if not isinstance(file, str):
                     continue
-                f = find_files('/data/rushitha/cancer/qwen-ocr/'+file, ext)
-                if len(f)==0:
-                    continue
-                list.append(f[0])
-            files = list
-            logger.info(f"Files list: {files}")
-            num_files = len(files)
-
-        for idx, file in enumerate(files):
-            read_file = open(file, 'r').read()
-            file_path = os.path.dirname(file)
-            match = re.search(r"TCGA-[A-Z0-9]{2}-[A-Z0-9]{4}", file_path)
-            file_name = match.group(0) if match else f"file_{idx}"
-            print(f"Processing file: {file_name}")
-            start = datetime.datetime.now()
-            try:
+                read_file = open(file, 'r').read()
+                read_file = read_file.replace('&nbsp;','')
+                file_path = data_args.op_dir if data_args.op_dir else os.path.dirname(file)
+                
+                start = datetime.datetime.now()
+                print(f"Processing file: {file_name}")
                 if data_args.report:
-                    # knn_wrapper.break_out()
                     logger.info(f"Extracting key info from {idx+1}/{num_files}: {file}.")
                     max_new_tokens = 2048 + 1024
                     input = format_extraction(read_file)
@@ -761,15 +1196,16 @@ Output Format
                         batch_size = batch_size, 
                         max_new_tokens=max_new_tokens,
                         num_beams = num_beams, 
-                        temperature = 0.3,
+                        temperature = 0.2,
                         top_p = 0.9,
-                        repetition_penalty = 1.5,
+                        repetition_penalty = 2.0,
                         early_stopping =  True,
                     )
                     if 'assistantfinal' not in output[0]['generated_text']:
-                        logger.error("Extraction incomplete")
-                        final_key_info = output[0]['generated_text']
-                        continue
+                        if 'final' not in output[0]['generated_text']:
+                            logger.error("Extraction incomplete")
+                            final_key_info = output[0]['generated_text']
+                            continue
                     id = 0 if len(input) == 1 else 1
                     write_result(file_path, output[0]['generated_text'], file_name, id) 
                     if len(input) > 1:
@@ -777,14 +1213,14 @@ Output Format
                             key_info = output[0]['generated_text'].split('assistantfinal')[-1]
                             logger.info(f"Intermediary findings\n {key_info}")
                             key_info = key_info.replace("Key Findings from Pathology Report", "Key Findings from starting pages of Pathology Report")
-                            curr_input = input[i] + key_info + '\n---\n<|end|>'
+                            curr_input = input[i] + key_info + '\n---\n<|end|>\n<|start|>assistant<|channel|>analysis<|message|>'
                             output = text_generator(curr_input, 
                                 batch_size = batch_size, 
-                                max_new_tokens=max_new_tokens, 
+                                max_new_tokens=max_new_tokens + 1024, 
                                 num_beams = num_beams, 
-                                temperature = 0.3,
+                                temperature = 0.2,
                                 top_p = 0.9,
-                                repetition_penalty = 1.5,
+                                repetition_penalty = 2.0,
                                 early_stopping =  True,
                             )
                             if 'assistantfinal' not in output[0]['generated_text']:
@@ -792,19 +1228,93 @@ Output Format
                                 continue
                             if i < len(input)-1: write_result(file_path, output[0]['generated_text'], file_name, i+1) 
                     final_key_info = output[0]['generated_text'].split('assistantfinal')[-1]
-                    # logger.info(f"Final findings\n {final_key_info}")
                     final_key_info = final_key_info.replace("Key Findings from starting pages of Pathology Report", "Key Findings from Pathology Report")
                     write_result(file_path, output[0]['generated_text'], file_name, 0)
                     if data_args.process_findings:
                         process_input = IMP_FINDINGS.format(cur_date = time.strftime('%Y-%m-%d'), key_features = final_key_info) 
+                if data_args.evidence:          
+                    logger.info(f"Extracting evidence from {idx+1}/{num_files}: {file}.")
+                    max_new_tokens = 2048 + 1024
+                    report = open(file1, 'r').read()
+                    input = format_extraction(report) 
+                    key_info = load_keyinfo(read_file)
+                    output = text_generator(input[0]+f"Key clinical findings: \n---\n{key_info}\n---\n<|end|>\n<|start|>assistant<|channel|>analysis<|message|>", 
+                        batch_size = batch_size, 
+                        max_new_tokens=max_new_tokens,
+                        num_beams = num_beams, 
+                        temperature = 0.2,
+                        top_p = 0.9,
+                        repetition_penalty = 2.0,
+                        early_stopping =  True,
+                    )
+                    if 'assistantfinal' not in output[0]['generated_text']:
+                        if 'final' not in output[0]['generated_text']:
+                            logger.error("Extraction incomplete")
+                            final_key_info = output[0]['generated_text']
+                            continue
+                    id = 0 if len(input) == 1 else 1
+                    write_result(file_path, output[0]['generated_text'], file_name, id) 
+                    if len(input) > 1:
+                        for i in range(1,len(input)):
+                            key_info = output[0]['generated_text'].split('assistantfinal')[-1]
+                            if 'assistantfinal' in output[0]['generated_text']:
+                                key_info = output[0]['generated_text'].split('assistantfinal')[-1]
+                            elif 'final###' in output[0]['generated_text']:
+                                key_info = output[0]['generated_text'].split('final')[-1]
+                            logger.info(f"Intermediary findings\n {key_info}")
+                            curr_input = input[i] + f"Key clinical findings: \n---\n{key_info}\n---\n<|end|>\n<|start|>assistant<|channel|>analysis<|message|>"
+                            output = text_generator(curr_input, 
+                                batch_size = batch_size, 
+                                max_new_tokens=max_new_tokens + 1024, 
+                                num_beams = num_beams, 
+                                temperature = 0.2,
+                                top_p = 0.9,
+                                repetition_penalty = 2.0,
+                                early_stopping =  True,
+                            )
+                            if 'assistantfinal' not in output[0]['generated_text']:
+                                logger.error(f"{output[0]['generated_text']}\nExtraction incomplete")
+                                continue
+                            if i < len(input)-1: write_result(file_path, output[0]['generated_text'], file_name, i+1) 
+                    final_key_info = output[0]['generated_text'].split('assistantfinal')[-1]
+                    final_key_info = final_key_info.replace("Key Findings from starting pages of Pathology Report", "Key Findings from Pathology Report")
+                    write_result(file_path, output[0]['generated_text'], file_name, 0)
                 if data_args.process_findings:# or data_args.report:
                     logger.info(f"Processing key info: {idx+1}/{num_files}: {file}.")
                     max_new_tokens = 2048 + 1048
                     key_info = load_keyinfo(read_file)
                     print(f"key info: {len(key_info.split())}")
-                    if len(key_info.split()) > 700:
+                    if len(key_info.split()) > 850:
                         continue
-                    # print(f"key info: {key_info}")
+                    output = text_generator(key_info, 
+                        batch_size = batch_size, 
+                        max_new_tokens=max_new_tokens, 
+                        num_beams = num_beams, 
+                        temperature = 0.1,
+                        top_p = 0.9,
+                        repetition_penalty = 2.0,
+                        early_stopping =  True,
+                    )
+                    if 'assistantfinal' not in output[0]['generated_text']:
+                        logger.error(f"Processing findings incomplete\n{output[0]['generated_text']}")
+                        continue
+                    key_findings = output[0]['generated_text']
+                    logger.info(f"Key findings processed\n {key_findings.split('assistantfinal')[-1]}")
+                    
+                    write_result(file_path, key_findings, file_name)
+                if data_args.old_stage:
+                    logger.info(f"Adding previous diagnosis info: {idx+1}/{num_files}: {file}.")
+                    max_new_tokens = 2048
+                    read_file = read_file.replace('Histological Stage', 'Extracted Histological Stage')                   
+                    if row['Molecular analysis of tumor performed? (1=yes, 0=no)'] != '0' and row['Molecular analysis of tumor performed? (1=yes, 0=no)'] != 'UND' and row['Molecular categorization (0=null, 1=p53, 2=MMRd, 3=NSMP, 4=POLE)']!= 'UND' :
+                        read_file = update_molecular_section(read_file, row['Molecular categorization (0=null, 1=p53, 2=MMRd, 3=NSMP, 4=POLE)'])
+                    if row['2018 FIGO stage postop'] == 'UND':
+                        write_result(file_path, read_file, file_name)
+                        continue
+                    read_file = update_old_stage(read_file, row['2018 FIGO stage postop'])
+                    key_info = load_keyinfo(read_file)
+                    if len(key_info.split()) > 850:
+                        continue
                     output = text_generator(key_info, 
                         batch_size = batch_size, 
                         max_new_tokens=max_new_tokens, 
@@ -815,17 +1325,18 @@ Output Format
                         early_stopping =  True,
                     )
                     if 'assistantfinal' not in output[0]['generated_text']:
-                        logger.error(f"Extraction incomplete")
-                        # continue
-                    restaged = output[0]['generated_text']
-                    logger.info(f"Restaged\n {restaged}")
-                    
-                    write_result(file_path, restaged, file_name)
+                        logger.info(output[0]['generated_text'])
+                        logger.error(f"Processing findings incomplete")
+                        continue
+                    rationale = output[0]['generated_text'].split('assistantfinal')[-1]
+                    read_file+=rationale
+                    write_result(file_path, read_file, file_name)
                     
                 if data_args.restage:# or data_args.report:
                     logger.info(f"Restaging from key info {idx+1}/{num_files}: {file}.")
-                    max_new_tokens = 2048
+                    max_new_tokens = 4196
                     key_info = load_keyinfo(read_file)
+                    # logger.info(key_info)
                     output = text_generator(key_info, 
                         batch_size = batch_size, 
                         max_new_tokens=max_new_tokens,
@@ -837,26 +1348,25 @@ Output Format
                     )
                     if 'assistantfinal' not in output[0]['generated_text']:
                         logger.error(f"Extraction incomplete")
-                        # continue
+                        continue
                     restaged = output[0]['generated_text']
-                    logger.info(f"Restaged\n {restaged}")
-                    # path = f"{training_args.output_dir}{raw_datasets[data_args.eval_subset][idx]['Numerical identifer']}/restaged_{time.strftime('%Y-%m-%d_%H:%M')}"
+                    logger.info(f"Restaged\n {restaged.split('assistantfinal')[-1]}")
                     actual_stage = file_df[file_df['Numerical identifer'] == file_name]['2023 FIGO stage postop'].values[0]
                     print(f"actual stage: {actual_stage}")
                     write_result(file_path, restaged, file_name, None, actual_stage)
-                    # recommendation_input = STAGING.format(key_features = final_key_info)
                 if data_args.recommend:
                     logger.info(f"Generating treatment recommendation for the pathology report. Name: {raw_datasets[data_args.eval_subset][idx]['Numerical identifer']}.")
                     output = text_generator(recommendation_input, batch_size = batch_size, max_new_tokens=2048, num_beams = num_beams)
                     if 'assistantfinal' not in output[0]['generated_text']:
-                        logger.error(f"Extraction incomplete")
+                        logger.error(f"Restaging incomplete")
                         continue
                     treatment = output[0]['generated_text'].split('assistantfinal')[-1]
                     logger.info(f"Treatment\n {treatment}")
-                    path = f"{training_args.output_dir}/{raw_datasets[data_args.eval_subset][idx]['Numerical identifer']}/treatment_{time.strftime('%Y-%m-%d_%H:%M')}"
+                    path = f"{data_args.op_dir}/{raw_datasets[data_args.eval_subset][idx]['Numerical identifer']}/treatment_{time.strftime('%Y-%m-%d_%H:%M')}"
                     write_result(path, treatment, raw_datasets[data_args.eval_subset][idx])
             except Exception as e:
-                raise e
+                # raise e
+                logger.error(f"{e}")
                 continue
             logger.info(f"That took {datetime.datetime.now()-start}s")
             

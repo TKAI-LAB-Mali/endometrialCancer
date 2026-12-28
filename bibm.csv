@@ -1,0 +1,103 @@
+Numerical identifer,Age at dx,Vital status,Date of death,"Lymph nodes sampled (1=yes, 0=no)",Sentinel nodes or LA? (S v L),FIGO Grade postop,2018 FIGO stage postop,2023 FIGO stage postop,Did staging change?,Final histology,"Molecular analysis of tumor performed? (1=yes, 0=no)",Mutations noted,"Molecular categorization (0=null, 1=p53, 2=MMRd, 3=NSMP, 4=POLE)",OS (m),Recurrence?,PFS (m),path
+TCGA-A5-A0G1,67,0,,1.0,L,3,1A,2C,1.0,Endometrioid,1,,3,106.81,0,106.8113163,reports/TCGA_PathReports_Mutations_Patients 1-100/TCGA-A5-A0G1
+TCGA-A5-A0G2,57,Unk,,1.0,L,3,3B,3B1,0.0,Papillary serous,1,,3,,,,reports/TCGA_PathReports_Mutations_Patients 1-100/TCGA-A5-A0G2
+TCGA-A5-A0G3,61,1,,1.0,L,3,3C2,3C2,0.0,Papillary serous,1,"TP53, PPP2R1A",1,46.92,1,26.1196544,reports/TCGA_PathReports_Mutations_Patients 1-100/TCGA-A5-A0G3
+TCGA-A5-A0G5,73,1,,1.0,L,3,1B,2Cmp53abn,1.0,"Serous, clear cell, undifferentiated",1,"PPP2R1A PIK3CA, SMAD4, SMAD2, RAF1, MAP2K2, SPEN, PSEN2, TP53, TAOK1",1,36.99,0,36.99463001,reports/TCGA_PathReports_Mutations_Patients 1-100/TCGA-A5-A0G5
+TCGA-A5-A0G9,79,1,,1.0,L,3,1B,2C,1.0,Endometrioid and clear cell,1,"latsi, fat3, crb1, pik3R1, PTEN, AKT3, CREBBP, PSEN2, MDM4, NFEL2L2",2,83.45,0,83.45147445,reports/TCGA_PathReports_Mutations_Patients 1-100/TCGA-A5-A0G9
+TCGA-A5-A0GA,67,0,,1.0,L,3,3C2,4B,0.0,Endometrioid,1,"PTEN, PIKE3CA, KRAS, ROS1, DNER, CREBBP, FAT3",2,17.84,1,,reports/TCGA_PathReports_Mutations_Patients 1-100/TCGA-A5-A0GA
+TCGA-A5-A0GE,38,1,,1.0,L,2,1A,1A2,1.0,Endometrioid,1,"PTEN, PIK3R1, MYC",3,105.3,0,105.2999904,reports/TCGA_PathReports_Mutations_Patients 1-100/TCGA-A5-A0GE
+TCGA-A5-A0GG,76,1,,1.0,L,2,1A,1A2,1.0,Endometrioid,0,,0,87.26,0,87.26264415,reports/TCGA_PathReports_Mutations_Patients 1-100/TCGA-A5-A0GG
+TCGA-A5-A0GJ,44,1,,1.0,L,2,3A,3A1,0.0,Endometrioid,1,"NF1, SOS1, PTEN, TP53, STK3, CNTN6, MYC",1,65.71,1,0.394258934,reports/TCGA_PathReports_Mutations_Patients 1-100/TCGA-A5-A0GJ
+TCGA-A5-A0GN,65,1,,1.0,L,1,1B,2Cmp53abn,1.0,Endometrioid,1,"CRB1, PTPN14, PIK3CA, AKT3, RIT1, NTRK1, CTNNB1, MDM4, PSEN2",1,60.49,0,60.48589152,reports/TCGA_PathReports_Mutations_Patients 1-100/TCGA-A5-A0GN
+TCGA-A5-A0GP,58,1,,1.0,L,1,1A,IAmPOLEmut,0.0,Endometrioid,1,"PTPN14, MOB1B, FAT4, PIK3CA, PTEN, RICTOR, KRAS, SOS1, NF1, FBXW7, SPEN, NOTCH4, APC, AMER1, ATM, RPS6KA3, FBXW7, ATM, NFE2L2",4,46.52,0,46.52255426,reports/TCGA_PathReports_Mutations_Patients 1-100/TCGA-A5-A0GP
+TCGA-A5-A0GQ,76,1,,1.0,L,1,1A,1B,1.0,Endometrioid,1,"PTEN, FGFR2",3,38.34,0,38.34168137,reports/TCGA_PathReports_Mutations_Patients 1-100/TCGA-A5-A0GQ
+TCGA-A5-A0GR,69,1,,1.0,L,2,1A,1A1,0.0,Endometrioid,1,PIK3CA,3,36.8,0,36.79750054,reports/TCGA_PathReports_Mutations_Patients 1-100/TCGA-A5-A0GR
+TCGA-A5-A0GU,58,1,,1.0,L,1,1A,1A2,0.0,Endometrioid,1,"PTEN, PIK3R1, CTNNB1",3,28.22,0,28.22236872,reports/TCGA_PathReports_Mutations_Patients 1-100/TCGA-A5-A0GU
+TCGA-A5-A0GV,67,1,,1.0,L,1,1A,1A2,0.0,Endometrioid,1,"PTEN, PIK3R1, CTNNB1",3,20.8,1,9.987893005,reports/TCGA_PathReports_Mutations_Patients 1-100/TCGA-A5-A0GV
+TCGA-A5-A0GW,46,1,,1.0,L,3,1A,2Cmp53abn,1.0,Endometrioid,1,"DCHS1, FAT4, FAT1, PTEN, PIK3R1, FGFR2, RET, TP53, CTNNB1, NFE2L2, DNER","1,2",23.2,0,23.19556731,reports/TCGA_PathReports_Mutations_Patients 1-100/TCGA-A5-A0GW
+TCGA-A5-A0GX,53,1,,0.0,,2,1A,3A1,0.0,Endometrioid,1,"PIK3CA, PTEN, AKT3, CRB1, PTPN14, CTNNB1, MDM4, PSEN2",3,68.57,0,68.56819967,reports/TCGA_PathReports_Mutations_Patients 1-100/TCGA-A5-A0GX
+TCGA-A5-A0R6,64,1,,1.0,L,3,3C1,3C1,0.0,Papillary serous,1,"DKK2, TP53, PIK3CA, ALK, TP53",1,19.94,0,19.9429311,reports/TCGA_PathReports_Mutations_Patients 1-100/TCGA-A5-A0R6
+TCGA-A5-A0R7,55,1,,1.0,L,2,1A,2Cmp53abn,1.0,Endometrioid,1,"PTEN, PIK3R1, TP53",1,17.54,0,17.54452258,reports/TCGA_PathReports_Mutations_Patients 1-100/TCGA-A5-A0R7
+TCGA-A5-A0R8,81,1,,1.0,L,2,1B,2B,1.0,Endometrioid,1,"PTEN, FBXW7",3,19.55,1,1.37990627,reports/TCGA_PathReports_Mutations_Patients 1-100/TCGA-A5-A0R8
+TCGA-A5-A0R9,51,1,,1.0,L,2,1A,1A2,0.0,Endometrioid,1,"PTEN, PIK3R1,  TSC2, CTNNB1, SOS1",3,24.61,0,24.60832849,reports/TCGA_PathReports_Mutations_Patients 1-100/TCGA-A5-A0R9
+TCGA-A5-A0RA,68,1,,1.0,L,2,1B,2B,1.0,Endometrioid,1,"PTEN, PIK3CA, NOTCH4",3,29.01,0,29.01088659,reports/TCGA_PathReports_Mutations_Patients 1-100/TCGA-A5-A0RA
+TCGA-A5-A0VO,64,1,,1.0,L,2,1B,2B,1.0,Endometrioid,1,"PIK3R1, PTEN, CTNNB1, KRAS",3,11.96,0,11.95918768,reports/TCGA_PathReports_Mutations_Patients 1-100/TCGA-A5-A0VO
+TCGA-A5-A1OG,65,1,,1.0,L,3,1B,3C2,1.0,Papillary serous,0,,0,11.43,1,11.07210507,reports/TCGA_PathReports_Mutations_Patients 1-100/TCGA-A5-A1OG
+TCGA-A5-A1OJ,31,1,,1.0,L,2,1A,1A2,0.0,Endometrioid,0,,0,9.59,0,9.59363407,reports/TCGA_PathReports_Mutations_Patients 1-100/TCGA-A5-A1OJ
+TCGA-AP-A051,69,1,,1.0,L,3,1A,IAmPOLEmut,1.0,Endometrioid,1,"nf1, rit1, alk, pdgfra, dchs1, fat3, crb1, akt2, MTOR, PIK3CA, CNTN6, NOTCH2, FBXW7, APC, SFRP4, LRP5, LRP6, CDKN1A, ATM, SMAD3, SMAD2, MDM4, ATM, MGA, MYC, CUL3",4,83.62,0,83.615749,reports/TCGA_PathReports_Mutations_Patients 1-100/TCGA-AP-A051
+TCGA-AP-A052,59,0,,0.0,,3,4A,4B,0.0,Papillary serous,1,"PIK3CA, AKT2, PPP2R1A, TCF7L1, TCF7, TEAD2, CSNK1E, ERBB3, MAPK1, TP53, CCNE1, KDM5A, SPEN, MYCL, TGFBR2",1,21.98,1,12.9119801,reports/TCGA_PathReports_Mutations_Patients 1-100/TCGA-AP-A052
+TCGA-AP-A054,64,0,,1.0,L,3,3C2,3C2,0.0,Endometrioid,1,"FAT4, WWC1, FAT3, PIK3CA, PTEN, INPP4B, TP53, CHEK2, CCND1, KDM51, CREBBP, CTNNB1, FLT3, MLXIP","1,2",23.29,1,18.59587974,reports/TCGA_PathReports_Mutations_Patients 1-100/TCGA-AP-A054
+TCGA-AP-A056,64,1,,1.0,L,3,2,IAmPOLEmut,1.0,Endometrioid,1,"KRAS, ROS1, PDGFRA, PTPN14, NF2, FAT1, DKK4, CTNNB1, APC, NOTCH2, KAT2B, NCOR1, PIK3CA, PIK3R1, PTEN, ACVR2A, ACVR2B, SMAD4, ATM, CHEK2, MXI1, MGA, ATM, FBXW7",4,86.01,0,86.01415752,reports/TCGA_PathReports_Mutations_Patients 1-100/TCGA-AP-A056
+TCGA-AP-A05D,67,1,,1.0,L,3,3C2,3C2,0.0,Papillary serous,1,"PIK3CA, PPP2R1A, RHEB, CSNK1D, SAV1, NF1, ARAF, TP53, CCNE1, LRP6, MLXIPL",1,57.76,0,57.75893389,reports/TCGA_PathReports_Mutations_Patients 1-100/TCGA-AP-A05D
+TCGA-AP-A05N,58,0,,1.0,S,1,1A,1A2,0.0,Endometrioid,1,"CTNNB1, TLE1, RNF43, PTEN, PIK3R1, ALK, ERBB2, PTPN14, MGA",2,23.85,0,23.85266553,reports/TCGA_PathReports_Mutations_Patients 1-100/TCGA-AP-A05N
+TCGA-AP-A05P,54,1,,1.0,L,1,1A,1A1,0.0,Endometrioid,1,"KRAS, FBXW7",3,20.9,0,20.89572352,reports/TCGA_PathReports_Mutations_Patients 1-100/TCGA-AP-A05P
+TCGA-AP-A0L8,70,0,,1.0,L,3,3C2,3C2,0.0,Papillary serous,1,"NTRK2, MAP2K2, NF1, SFRP1, DKK4, PIK3CA, PIK3R2, MYC, STK3, TP53, NOTCH3",1,48.76,1,47.70533106,reports/TCGA_PathReports_Mutations_Patients 1-100/TCGA-AP-A0L8
+TCGA-AP-A0LE,57,1,,1.0,L,3,1A,1A2,0.0,Endometrioid,1,"FAT2, DCHS1, TAOK2, PIK3CA, PTEN, MTOR, TCF7L1, CTNNB1, KRAS, ERBB2, SPEN",2,110.29,0,110.2939369,reports/TCGA_PathReports_Mutations_Patients 101-200/TCGA-AP-A0LE
+TCGA-AP-A0LF,82,1,,1.0,L,3,4B,4B,0.0,Endometrioid,1,"RIT1, NTRK1, ROS1, MET, SFRP1, DKK4, 
+TLE2, PIK3CA, PIK3R2, AKT3, FAT4, PTPN14, 
+NOTCH3, PSEN2, MGA, TP53, KEAP1",1,3.38,1,,reports/TCGA_PathReports_Mutations_Patients 101-200/TCGA-AP-A0LF
+TCGA-AP-A0LJ,42,1,,1.0,L,1,1A,1A2,0.0,Endometrioid,1,"PIK3CA, PTEN, CTNNB1, SOS1",3,31.7,0,31.70498931,reports/TCGA_PathReports_Mutations_Patients 101-200/TCGA-AP-A0LJ
+TCGA-AP-A0LL,56,1,,1.0,L,1,1A,1A1,0.0,Endometrioid,1,"CTNNB1, MTOR",3,83.91,1,25.95537985,reports/TCGA_PathReports_Mutations_Patients 101-200/TCGA-AP-A0LL
+TCGA-AP-A0LM,33,1,,1.0,L,3,3C2,3C2,0.0,Endometrioid,1,"NF1, MAP2K2, MET, FAT4, FAT3, FAT3, APC, SFRP5, TLE4, NOTCH1, FBXW7, KDM5A, RICTOR, PIK3CA, RPS6KA3, ATM, CHEK2, SMAD4, ACVR2A, SMAD2, FBXW7, CCND1, ATM, MLXIP, MGA, KEAP1",4,27.11,0,27.10530174,reports/TCGA_PathReports_Mutations_Patients 101-200/TCGA-AP-A0LM
+TCGA-AP-A0LN,56,1,,1.0,L,1,1A,1A1,0.0,Endometrioid,1,"PIK3CA, PTEN, CTNNB1",3,82.47,0,82.46582711,reports/TCGA_PathReports_Mutations_Patients 101-200/TCGA-AP-A0LN
+TCGA-AP-A0LO,45,0,,1.0,L,2,1A,1A1,0.0,Endometrioid,1,"PTEN, PIK3R1, AKT3, CRB1, PTPN14, RIT1, NTRK1, MDM4, PSEN2",3,33.38,1,16.95313418,reports/TCGA_PathReports_Mutations_Patients 101-200/TCGA-AP-A0LO
+TCGA-AP-A0LP,76,1,,1.0,L,1,1A,2B,1.0,Endometrioid,1,"PTEN, PIK3CA, SMAD2, FGFR2, CREBBP",2,61.6,0,61.6029585,reports/TCGA_PathReports_Mutations_Patients 101-200/TCGA-AP-A0LP
+TCGA-AP-A0LS,63,1,,1.0,L,2,1A,2B,1.0,Endometrioid,0,,0,63.02,0,63.01571968,reports/TCGA_PathReports_Mutations_Patients 101-200/TCGA-AP-A0LS
+TCGA-AP-A0LT,57,1,,1.0,L,2,2,2A,0.0,Endometrioid,1,"RNF43, AXIN1, PIK3CA, PTEN, KRAS, ALK, FAT1, DCHS1, ATM, NOTCH1, ATM",2,49.18,0,49.18380207,reports/TCGA_PathReports_Mutations_Patients 101-200/TCGA-AP-A0LT
+TCGA-AP-A1DQ,76,0,,1.0,L,3,3C1,3C1,0.0,Papillary serous,1,"PIK3CA, PPP2R1A, KEAP1, NFE2L2, NOTCH4, NOTCH3, TP53, DCHS2, IGF1R, MYC",1,46.75,1,29.70083972,reports/TCGA_PathReports_Mutations_Patients 101-200/TCGA-AP-A1DQ
+TCGA-AP-A1DR,59,1,,1.0,S,2,3C1,3C1,0.0,Endometrioid,0,,0,49.12,0,49.11809224,reports/TCGA_PathReports_Mutations_Patients 101-200/TCGA-AP-A1DR
+TCGA-AP-A1DV,59,1,,1.0,L,3,2,2C,0.0,Endometrioid,0,,0,6.7,0,6.702401885,reports/TCGA_PathReports_Mutations_Patients 101-200/TCGA-AP-A1DV
+TCGA-AP-A1E0,40,1,,1.0,L,2,3C1,3C1,0.0,Endometrioid,0,,0,30.88,0,30.88361653,reports/TCGA_PathReports_Mutations_Patients 101-200/TCGA-AP-A1E0
+TCGA-AP-A1E4,54,1,,1.0,S,2,1A,2B,1.0,Endometrioid,1,AMER1,3,16.23,1,5.19107597,reports/TCGA_PathReports_Mutations_Patients 101-200/TCGA-AP-A1E4
+TCGA-AX-A05W,60,1,,1.0,L,1,2,2A,0.0,Endometrioid,1,"PIK3CA, PTEN, PIK3R1, KRAS, NFE2L2",3,68.27,0,68.27250547,reports/TCGA_PathReports_Mutations_Patients 101-200/TCGA-AX-A05W
+TCGA-AX-A05Z,37,1,,1.0,L,2,3A,3A1,1.0,Endometrioid,1,"NF1, ROS1, ALK, ERBB4, DNER, DNTN6, KDM5A, FAT1, FAT4, FAT3, FAT2, APC, SFRP4, LRP6, PIK3CA, PTEN, AKT3, ATM, FBX27, CCND1, ATM, CHEK2, MGA, MYC, CUL3",4,46.42,0,46.42398953,reports/TCGA_PathReports_Mutations_Patients 101-200/TCGA-AX-A05Z
+TCGA-AX-A06F,59,1,,1.0,L,3,4A,4B,0.0,Endometrioid,0,,0,51.06,0,51.056532,reports/TCGA_PathReports_Mutations_Patients 101-200/TCGA-AX-A06F
+TCGA-AX-A0IS,52,1,,1.0,L,2,1B,2B,0.0,Endometrioid,1,"FAT3, YAP1, PIK3R1, CTNNB1, ATM",3,34.99,1,14.71900022,reports/TCGA_PathReports_Mutations_Patients 101-200/TCGA-AX-A0IS
+TCGA-AX-A0IW,67,1,,1.0,L,3,3A,3A1,0.0,Papillary serous,1,"TP53, HRAS",1,37.72,0,37.71743806,reports/TCGA_PathReports_Mutations_Patients 101-200/TCGA-AX-A0IW
+TCGA-AX-A1CF,69,1,,1.0,L,3,4B,4B,0.0,Endometrioid,1,"YAP1, FAT4, FAT1, MYC, MYCL, MNT, CNTN6, KAT2B, NOTCH4, PIK3R3, INPP4B, E2F3, CDKN1A, GSK3B",3,76.78,1,28.7480473,reports/TCGA_PathReports_Mutations_Patients 101-200/TCGA-AX-A1CF
+TCGA-AX-A1CJ,59,1,,1.0,L,2,1B,2B,1.0,Endometrioid,0,,0,54.05,0,54.04632892,reports/TCGA_PathReports_Mutations_Patients 101-200/TCGA-AX-A1CJ
+TCGA-AX-A1CN,54,1,,1.0,L,3,2,2A,0.0,Endometrioid,0,,0,25.1,0,25.10115216,reports/TCGA_PathReports_Mutations_Patients 101-200/TCGA-AX-A1CN
+TCGA-AX-A1CR,70,1,,1.0,L,3,2,4B,0.0,Endometrial Carcinoma,1,"CHEK2, DKK1, CCNE1",3,11.07,0,11.07210507,reports/TCGA_PathReports_Mutations_Patients 501-539/TCGA-AX-A1CR
+TCGA-AX-A2H5,67,1,,1.0,L,3,3A,3C2,0.0,Papillary serous,1,"DCHS1, TAOK3, MOB1A, AXIN1, SFRP1, GSK3B, RIT1, FGFR3, PTPN11, MXD4, MYC, MYCL, MTOR, PIK3CA, NOTCH3, SPEN, TP53, CCNE1",1,71.2,,,reports/TCGA_PathReports_Mutations_Patients 101-200/TCGA-AX-A2H5
+TCGA-AX-A2HD,69,1,,1.0,L,3,3A,3B2,0.0,Endometrioid,1,IGF1R,3,40.48,0,40.4772506,reports/TCGA_PathReports_Mutations_Patients 101-200/TCGA-AX-A2HD
+TCGA-B5-A0JN,84,1,,1.0,L,3,4A,4B,0.0,Papillary serous,1,"SFRP4, AXIN2, DKK4, MYC, MLX, ERBB2, PIK3R1, TP53, CSNK1E, EP300","1,3",80.33,0,80.33025788,reports/TCGA_PathReports_Mutations_Patients 101-200/TCGA-B5-A0JN
+TCGA-B5-A0JS,54,1,,1.0,L,1,1A,1A1,0.0,Endometrioid,1,"PIK3CA, PTEN, INPP4B, E2F3, CDKN1A, KRAS, NOTCH4",3,46.72,0,46.71968373,reports/TCGA_PathReports_Mutations_Patients 101-200/TCGA-B5-A0JS
+TCGA-B5-A0K1,69,1,,1.0,L,1,1B,1A2,0.0,Endometrioid,1,"FGFR2, ERBB4, RET, PTEN, PIK3R1",3,30.49,0,30.48935759,reports/TCGA_PathReports_Mutations_Patients 201-300/TCGA-B5-A0K1
+TCGA-B5-A0K4,51,1,,1.0,L,2,1B,2B,0.0,Endometrioid,1,PTEN,3,17.87,0,17.87307169,reports/TCGA_PathReports_Mutations_Patients 201-300/TCGA-B5-A0K4
+TCGA-B5-A0K9,88,,,1.0,L,1,2,2A,0.0,Endometrioid,1,"BRAF, PDGFRA, RET, PTEN, PIK3R1, PTPN14, MGA",3,,0,,reports/TCGA_PathReports_Mutations_Patients 201-300/TCGA-B5-A0K9
+TCGA-B5-A11I,65,1,,1.0,L,3,3B2,4A,0.0,Endometrioid,1,"TP53, E2F3, CDKN1A, LRP6, PPIK3CA, MYC, STK3, NOTCH4",1,75.66,1,22.96558293,reports/TCGA_PathReports_Mutations_Patients 201-300/TCGA-B5-A11I
+TCGA-B5-A11U,74,1,,1.0,L,3,4B,3B2,0.0,Endometrioid,1,"ATM, E2F3, STK3, FAT3, SPEN, NOTCH3, ATM, CTNNB1",2,16.72,0,16.7231498,reports/TCGA_PathReports_Mutations_Patients 201-300/TCGA-B5-A11U
+TCGA-B5-A11W,61,1,,1.0,L,2,1B,1B,0.0,Endometrioid,1,"RHEB, PIK3R1, PTEN, KRAS, NF1, DCHS2, DNER",3,19.45,0,19.45010743,reports/TCGA_PathReports_Mutations_Patients 201-300/TCGA-B5-A11W
+TCGA-B5-A11X,66,1,,1.0,L,3,3B2,3C2,0.0,Endometrioid,1,"PIK3CA, PTEN, CTNNB1",3,19.55,1,13.01054484,reports/TCGA_PathReports_Mutations_Patients 201-300/TCGA-B5-A11X
+TCGA-B5-A121,57,1,,1.0,L,1,1B,3A1,0.0,Endometrioid,1,"CTNNB1, FGFR2",3,16.56,0,16.55887524,reports/TCGA_PathReports_Mutations_Patients 201-300/TCGA-B5-A121
+TCGA-B5-A1MR,65,1,,1.0,L,3,3A,3A1,0.0,Endometrioid,0,,0,191.71,0,191.7084069,reports/TCGA_PathReports_Mutations_Patients 201-300/TCGA-B5-A1MR
+TCGA-B5-A1MU,79,0,,1.0,L,3,4B,3B2,0.0,Papillary serous,1,"TP53, PIK3CA, MYC, CBL",1,50.83,1,44.84695379,reports/TCGA_PathReports_Mutations_Patients 201-300/TCGA-B5-A1MU
+TCGA-B5-A1MY,62,0,,1.0,L,3,3A,3C2,0.0,Papillary serous,1,"SMAD3, FGFR1",1,11.86,1,10.94068543,reports/TCGA_PathReports_Mutations_Patients 201-300/TCGA-B5-A1MY
+TCGA-BG-A0LW,47,1,,1.0,L,2,1B,1A2,0.0,Endometrioid,1,CTNNB1,3,18.56,0,18.56302483,reports/TCGA_PathReports_Mutations_Patients 201-300/TCGA-BG-A0LW
+TCGA-BG-A0LX,57,1,,1.0,L,2,1B,2B,1.0,Endometrioid,1,"PIK3R1, PTEN, EP300, NCOR1, RNF43, RPS6KA3, TAOK3, FGFR2",2,20.14,0,20.14006057,reports/TCGA_PathReports_Mutations_Patients 201-300/TCGA-BG-A0LX
+TCGA-BG-A0M0,66,1,,1.0,L,1,1B,1A2,0.0,Endometrioid,1,"CTNNB1, MTOR",2,19.29,0,19.28583287,reports/TCGA_PathReports_Mutations_Patients 201-300/TCGA-BG-A0M0
+TCGA-BG-A2AD,63,Alive,,1.0,L,3,4A,3B2,0.0,Endometrioid,1,MSI-H,2,0.0,unk,unk,reports/TCGA_PathReports_Mutations_Patients 201-300/TCGA-BG-A2AD
+TCGA-BG-A2AE,57,Alive,,1.0,L,3,3C1,3C1,0.0,"Endometrioid, clear cell, serous",1,"ATM, PIK3CA, KRAS, MYC",3,0.53,0,,reports/TCGA_PathReports_Mutations_Patients 201-300/TCGA-BG-A2AE
+TCGA-BK-A0CA,61,Alive,,1.0,L,3,3C2,3C2,0.0,Endometrioid and serous,1,"PIK3CA, PTEN, FAT2, CBL, FBXW7",3,12.19,0,12.18917206,reports/TCGA_PathReports_Mutations_Patients 201-300/TCGA-BK-A0CA
+TCGA-BS-A0TA,58,Alive,,1.0,L,3,4A,4B,0.0,Endometrioid,1,"MLH1, PTEN, PIK3R1, DCHS1, KEAP1, MGA, EP300, CCND1",2,23.46,1,12.94483501,reports/TCGA_PathReports_Mutations_Patients 401-500/TCGA-BS-A0TA
+TCGA-BS-A0U8,55,Alive,,1.0,L,1,3A,3C1,0.0,Endometrioid,1,"MLH1, APC, TCF7L2, AXIN1, RNF43, CRB1, DCHS2, FAT1, KRAS, RIT1, ERBB2, FBXW7, NOTCH1, PTEN, FBXW7",2,85.62,0,85.61989859,reports/TCGA_PathReports_Mutations_Patients 301-400/TCGA-BS-A0U8
+TCGA-BS-A0UT,62,Alive,,1.0,L,2,2,2A,0.0,Endometrioid,1,"CTNNB1, PIK3CA",3,19.55,0,19.54867216,reports/TCGA_PathReports_Mutations_Patients 501-539/TCGA-BS-A0UT
+TCGA-D1-A0ZP,59,Alive,,1.0,L,3,3A,4B,0.0,Papillary serous,1,"FAT2, STK4, MOB1A, RNF43, AXIN2, TCF7L1, ALK, SOS1, MYCN, MXD1, PIK3CA, KEAP1, FBXW7",3,29.93,1,20.66573914,reports/TCGA_PathReports_Mutations_Patients 401-500/TCGA-D1-A0ZP
+TCGA-D1-A15X,45,Alive,,1.0,L,3,1A,IC,0.0,Papillary serous,1,"FBXW7, SPEN, DNER, NCOR2, CREBBP, NOTCH3, FGFR2, KRAS, ERBB4, RASA1, CBL, APC, DKK1, TCF7L2, TLE2, PIK3CA, RICTOR, TSC1, PIK3R2, FAT2, WWC1, FBXW7, ATM",3,29.87,0,29.86511428,reports/TCGA_PathReports_Mutations_Patients 301-400/TCGA-D1-A15X
+TCGA-D1-A16G,74,Deceased,,1.0,L,3,4B,4B,0.0,Papillary serous,1,"MXD4, MXD3, MYC, MYCN, MXD1, ALK, IGF1R, SOS1, ERBB2, PIK3CA, AKT1, TSC2, FBXW7, CREBBP, EP300, TP53, FBXW7, CCNE1, TLE3, AXIN1, TAOK2, SAV1, SMAD3",1,27.4,1,21.09285299,reports/TCGA_PathReports_Mutations_Patients 301-400/TCGA-D1-A16G
+TCGA-D1-A16J,61,Alive,,1.0,L,2,2,2A,0.0,Endometrioid,1,"CRB1, FAT4, WWC1, LRP5, PIK3CA, ERBB3, DNER",3,29.87,0,29.86511428,reports/TCGA_PathReports_Mutations_Patients 401-500/TCGA-D1-A16J
+TCGA-D1-A175,48,Alive,,1.0,L,3,1B,2C,1.0,Endometrioid and undifferentiated,1,"LRRN3, TMEM161A",3,6.64,0,6.636692062,reports/TCGA_PathReports_Mutations_Patients 401-500/TCGA-D1-A175
+TCGA-D1-A17M,56,Alive,,1.0,L,1,2,2A,0.0,Endometrioid,1,"MLH1, CTNNB1, APC, RNF43, PIK3CA, PTEN, PIK3R1, FAT1, PTPN14, NF1",2,10.22,0,10.21787738,reports/TCGA_PathReports_Mutations_Patients 301-400/TCGA-D1-A17M
+TCGA-D1-A1NW,72,Alive,,1.0,L,3,4B,4B,0.0,Endometrioid and serous,1,"TAOK2, PIK3R2, KEAP1, CCNE1, MYC, NOTCH3",3,0.72,0,0.722808046,reports/TCGA_PathReports_Mutations_Patients 401-500/TCGA-D1-A1NW
+TCGA-D1-A2G0,70,Alive,,1.0,L,3,1A,2C,1.0,Endometrioid and serous,0,,0,3.52,0,3.515475498,reports/TCGA_PathReports_Mutations_Patients 301-400/TCGA-D1-A2G0
+TCGA-DI-A1NO,68,Deceased,,1.0,L,3,4A,3A2,0.0,Endometrioid,1,"DKK2, SFRP5, RHEB, PIK3R1, FAT4, RASA1, MXI1",3,9.36,1,,reports/TCGA_PathReports_Mutations_Patients 301-400/TCGA-DI-A1NO
+TCGA-EY-A1GM,60,Alive,,1.0,L,3,3A,3A1,0.0,Endometrioid and serous,1,"STK4, CCNE1",3,6.87,0,6.866676441,reports/TCGA_PathReports_Mutations_Patients 401-500/TCGA-EY-A1GM
+TCGA-EY-A1GS,71,Alive,,1.0,L,3,4B,4B,0.0,Papillary serous,1,"LRP6, TLE2, SFRP5, TCF7L2, RICTOR, STK11, RAC1, FGFR2, MYC, MXI1, NOTCH2, CUL1, TP53",1,15.08,1,,reports/TCGA_PathReports_Mutations_Patients 401-500/TCGA-EY-A1GS
+TCGA-EY-A1GV,75,Alive,,1.0,L,3,3C1,3C1,0.0,Endometrioid and serous,1,"RIT1, NTRK1, FGFR4, ERBB2, LRP6, TGFBR2, AKT2, CCNE1",3,15.8,0,15.80321229,reports/TCGA_PathReports_Mutations_Patients 301-400/TCGA-EY-A1GV
+TCGA-EY-A210,82,Alive,,1.0,L,3,3C2,3C2,0.0,Endometrioid and serous,1,"SMG1, ANGPTL2, GARNL3, SLC2A8, ZNF79, RPL12, SNORA65, LRSAM1, NIBAN2, STXBP1",3,12.58,0,12.58343099,reports/TCGA_PathReports_Mutations_Patients 401-500/TCGA-EY-A210
+TCGA-EY-A212,83,Deceased,,1.0,L,3,3C1,3C1,0.0,Papillary serous and clear cell,1,"TP53, FGFR4, RIT1, ALK, CBL, SOS1, ERBB4, RAF1, ERBB2, CRB1, STK4, YAP1, FAP3, TAOK2, PPP2R1A, PIK3CA, RICTOR, PIK3R2, SFRP4, LRP5, AXIN1, CCND1, ATM, MYCN",1,9.96,1,,reports/TCGA_PathReports_Mutations_Patients 501-539/TCGA-EY-A212
+TCGA-EY-A214,66,Alive,,1.0,L,3,3C1,3C1,0.0,Endometrioid and mucinous,1,"CRB1, STK4, PTPN14, MDM2, MDM4, PIK3CA, AKT3, GSK3B, KRAS, PSEN2",3,14.39,0,14.39045111,reports/TCGA_PathReports_Mutations_Patients 301-400/TCGA-EY-A214
+TCGA-FI-A2CY,60,Alive,,1.0,L,3,1A,IC,0.0,Endometrioid and serous,1,"LRP5, TLE3, GSK3B, NRARP, ARRDC1, NOTCH3, PIK3R3, PIK3CA, AKT3, ALK, SOS1, MAP2K1, SMAD3, CSNK1D, KEAP1, MYCN, CCNE1",3,34.96,0,34.95762552,reports/TCGA_PathReports_Mutations_Patients 301-400/TCGA-FI-A2CY
+TCGA-FI-A2D5,56,Deceased,,1.0,S,3,4B,4B,0.0,Undifferentiated,0,,0,14.0,1,,reports/TCGA_PathReports_Mutations_Patients 501-539/TCGA-FI-A2D5
+TCGA-FI-A2D6,74,Alive,,1.0,L,3,1B,2C,1.0,Undifferentiated,0,,0,8.97,0,8.969390758,reports/TCGA_PathReports_Mutations_Patients 301-400/TCGA-FI-A2D6
+TCGA-FI-A2EX,58,Alive,,1.0,L,3,3A,3A1,0.0,"Papillary serous, clear cell",1,"AKT2, PIK3CA, TP53, DKK4, GSK3B, NF1, RIT1, FBXW7, MYC",1,9.07,1,9.07,reports/TCGA_PathReports_Mutations_Patients 401-500/TCGA-FI-A2EX

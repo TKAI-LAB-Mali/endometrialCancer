@@ -1,0 +1,69 @@
+windows ranked by combined (light green):
+ start  end  C_sup  neighbor_lead  p_lm  p_knn  nearest  searched
+   585  604  0.167         -0.096 0.746  0.650 1072.620      0.15
+   954  973  0.156         -0.093 0.743  0.650  815.248      0.15
+   461  480  0.146         -0.013 0.663  0.650  549.196      0.15
+   532  551  0.140         -0.021 0.671  0.650  690.597      0.10
+    37   56  0.134          0.073 0.677  0.750  610.818      0.10
+  1423 1442  0.128          0.060 0.740  0.800  711.036      0.10
+   213  232  0.127         -0.033 0.604  0.572  924.922      0.25
+windows ranked by neighbor_lead (yellow):
+ start  end  C_sup  neighbor_lead  p_lm  p_knn  nearest  searched
+  1008 1027  0.005          0.584 0.405  0.990  636.005      0.00
+   172  191  0.000          0.455 0.545  1.000  564.180      0.00
+   309  328  0.017          0.430 0.519  0.950  490.016      0.00
+  1146 1165  0.004          0.426 0.570  0.996  437.877      0.00
+  1466 1485  0.000          0.386 0.614  1.000  477.631      0.05
+   395  414  0.071          0.379 0.491  0.870  501.218      0.05
+   636  655  0.010          0.365 0.585  0.950  530.777      0.00
+====================================================================================================
+steps 1008-1027: C_sup 0.01, kNN lead 0.58, LM p 0.41, kNN p 0.99, searched 0%
+: Stage IAm_POLEmut, Stage IICm_p53abn, etc. So
+====================================================================================================
+steps 172-191: C_sup 0.00, kNN lead 0.45, LM p 0.54, kNN p 1.00, searched 0%
+ node metastasis, distant metastasis. So we need to assign stage.
+
+Key features:
+
+- End
+====================================================================================================
+steps 309-328: C_sup 0.02, kNN lead 0.43, LM p 0.52, kNN p 0.95, searched 0%
+ Stage II. Specifically Stage IIA: cervical stromal invasion without extrauterine extension OR with substantial
+====================================================================================================
+steps 1146-1165: C_sup 0.00, kNN lead 0.43, LM p 0.57, kNN p 1.00, searched 0%
+ICm_p53abn is a modification of Stage IIC. But earlier they said Stage I
+====================================================================================================
+steps 1466-1485: C_sup 0.00, kNN lead 0.39, LM p 0.61, kNN p 1.00, searched 5%
+But does Stage IICm_p53abn override the anatomical stage? Because Stage IICm
+====================================================================================================
+steps 395-414: C_sup 0.07, kNN lead 0.38, LM p 0.49, kNN p 0.87, searched 5%
+ defines Stage II as cervical stromal invasion of non-aggressive histological types. For aggressive histological
+====================================================================================================
+steps 636-655: C_sup 0.01, kNN lead 0.37, LM p 0.58, kNN p 0.95, searched 0%
+ and substantial LVSI. Does that push to Stage IIB? Actually Stage IIB is defined as
+
+####################################################################################################
+text of the windows ranked by combined:
+====================================================================================================
+steps 585-604: C_sup 0.17, kNN lead -0.10, LM p 0.75, kNN p 0.65, searched 15%
+ cell, carcinosarcoma). So our case has aggressive histology (papillary serous),
+====================================================================================================
+steps 954-973: C_sup 0.16, kNN lead -0.09, LM p 0.74, kNN p 0.65, searched 15%
+ There is no mention of extrauterine extension beyond cervix. So Stage IIB due to aggressive
+====================================================================================================
+steps 461-480: C_sup 0.15, kNN lead -0.01, LM p 0.66, kNN p 0.65, searched 15%
+ invasion with extrauterine extension OR aggressive histology). Actually let's recall: In FIGO 200
+====================================================================================================
+steps 532-551: C_sup 0.14, kNN lead -0.02, LM p 0.67, kNN p 0.65, searched 10%
+ In FIGO 2023, they might have changed to IIA: cervical stromal invasion without
+====================================================================================================
+steps 37-56: C_sup 0.13, kNN lead 0.07, LM p 0.68, kNN p 0.75, searched 10%
+ Rationale. Use FIGO 2023 staging for endometrial carcinoma. Need to incorporate molecular
+====================================================================================================
+steps 1423-1442: C_sup 0.13, kNN lead 0.06, LM p 0.74, kNN p 0.80, searched 10%
+inosarcoma)). Does Stage IICm_p53abn require cervical stromal invasion? No
+====================================================================================================
+steps 213-232: C_sup 0.13, kNN lead -0.03, LM p 0.60, kNN p 0.57, searched 25%
+: >50% (almost entire thickness, percentage >90%). So deep myometrial invasion.
+
+saved stats/base_0.3/TCGA-AP-A05A_signals.pdf
