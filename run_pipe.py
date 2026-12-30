@@ -379,20 +379,17 @@ Now, I will provide the remaining pages, which may contain new information or cl
 Respond strictly in the given Markdown structure. Do not restate the report or add commentary.
 
 Instructions:
-1. Focus on the diagnosis section for findings and gather evidence from other sections.
-2. If the supporting context is same as the findings, only add the section of page details.
-3. If some supporting context is already captured, always append new supporting context when found.
-4. Donot capture any TNM and FIGO staging information.
-5. Then review the previously extracted information and populate any missing fields using the newly identified findings.
-6. Preserve previously extracted values and supporting context.
-7. If additional patient-specific details are found for an already populated field, append the details in the repsective field without removing the original information.
-8. If contradictory patient-specific findings are identified, do not overwrite existing values. Append the contradiction under the appropriate field.
-9. For every extrauterine metastatic lesion, preserve all reported details, including the organ/site, laterality (left/right/bilateral), whether it is metastatic, and the exact tissue layer involved.
-10. Never infer a deeper tissue layer or extent of invasion.
-11. When uncertain between serosal and mucosal involvement, use only the explicit wording in the pathology report and never infer mucosal involvement from serosal, peritoneal, or soft tissue involvement.
-12. Preserve whether involvement represents a metastatic deposit, direct extension, surface implant, or parenchymal invasion.
-13. Uterine Serosal Involvement Status refers ONLY to involvement of the uterine serosa (outer surface of the uterus). Do not populate this field using serosal involvement of the ovary, bowel, bladder, or any other organ.
-14. Mention any key information not already captured under the heading **Other important information**.
+First analyze the report to extract key information.
+Focus on the diagnosis section when present and gather evidence.
+Then analyze the previously extracted information and fill the gaps.
+Preserve existing correct values and append conflicting or more detailed information.
+Never remove populated fields unless they are explicitly contradicted by the new text.
+Add contradictions in the 'Other information' section.
+Report the information verbatim.
+If a finding is benign, explicitly state so.
+Use concise medical phrasing exactly as written in the report when possible.
+Mention any key information not already captured at the end with the heading "Other important information".
+Maintain the same headings and indentation style.
 <|end|>
 
 <|start|>user<|message|>**Input Pathology Report:**
@@ -449,98 +446,61 @@ Valid channels: analysis, final. Channel must be included for every message.<|en
 Respond strictly in the given Markdown structure.
 
 Instructions:
-1. Focus on the diagnosis section for findings and gather evidence from other sections.
-2. If the supporting context is same as the findings, only add the section of page details.
-3. If some supporting context is already captured, always append the supporting context.
-4. Donot capture any TNM and FIGO staging information.
-5. Fill every heading and subheading with the specific information mentioned in the report.
-6. For every extrauterine metastatic lesion, preserve all of the following whenever reported: organ/site, laterality (left/right/bilateral), whether it is metastatic, and the exact tissue layer involved.
-7. Never infer a deeper tissue layer or extent of invasion.
-8. When uncertain between serosal and mucosal involvement, prefer the explicit wording in the pathology report rather than inference.
-9. Preserve whether involvement represents a metastatic deposit, direct extension, surface implant, or parenchymal invasion.
-10. Uterine Serosal Involvement Status refers ONLY to involvement of the uterine serosa (outer surface of the uterus).
-11. If a detail is not mentioned, write "Not reported."
-12. Mention any key information **not already captured** at the end with the heading "Other important information".
-13. Maintain the same headings and indentation style.
+Focus on the diagnosis section and gather evidence.
+Fill every heading and subheading with the specific information mentioned in the report.
+If a finding is benign, explicitly state so.
+If a detail is not mentioned, write "Not reported."
+Report the information verbatim.
+Use concise medical phrasing exactly as written in the report when possible.
+Mention any key information **not already captured** at the end with the heading "Other important information".
+Maintain the same headings and indentation style.
 
 Output Format
 ---
 ### Key Findings from Pathology Report
 
-**Histological Type:**  
-(Supporting context and section if available)
-**Histological Grade(FIGO):**  
-(Supporting context and section if available)
+**Histological Type:**
 
-**Myometrial Invasion status:** 
+**Histological Grade(FIGO):**
+
+**Histological Stage:**
+
+**Myometrial Invasion status:**
 - Invasion thickness:
 - Wall thickness:
 - Percentage
-(Supporting context and section if available)
 
-**Lymphovascular Space Invasion (LVSI) Status:**  
-(Supporting context and section if available)
+**Lymphovascular Space Invasion (LVSI) Status:**
 
-**Cervical Stromal Invasion Status:**  
-(Supporting context and section if available)
+**Cervical Stromal Invasion Status:**
 
-**Adnexal Involvement Status:**  
-(Supporting context and section if available)
+**Adnexal Involvement Status:**
 
 **Uterine Serosal Involvement Status:**
-(Supporting context and section if available)
 
-**Lymph Node Metastasis:**  
-- Pelvic: 
-- Pariaortic: 
+**Lymph Node Metastasis:**
+- Pelvic:
+- Pariaortic:
 - Extra-abdominal:
 - Intra-abdominal:
-(Supporting context and section if available)
 
-**Molecular Classification:**  
+**Molecular Classification:**
 - DNA polymerase epsilon (POLE) mutated:
 - Mismatch repair deficient:
 - Copy number high/p53 abnormal:
 - Copy number low/no specific molecular profile.
-(Supporting context and section if available)
 
 Metastasis:
 - Vagina:
 - Parametria:
-- Bladder:
-  - Metastatic involvement:
-  - Tissue involved:
-  - Mucosal involvement: 
-  - Exact wording
-- Intestine:
-  - Site:
-  - Metastatic involvement:
-  - Tissue involved:
-  - Mucosal involvement: 
-  - Exact wording
-- Bowel
-  - Site:
-  - Metastatic involvement:
-  - Tissue involved:
-  - Mucosal involvement: 
-  - Exact wording
-- Lungs:
+- Pelvic Peritoneal metastasis:
+- Extrapelvic Peritoneal Metastasis:
+- Bladder Mucosa:
+- Intestinal/Bowel Mucosa:
+- Lungs
 - Liver:
 - Brain:
 - Bone:
-(Supporting context and section if available per metastic site)
-
-- Pelvic Peritoneal metastasis: (Present/Absent/Not reported)
-  - Supporting site(s): (inferred from metastatsis section)
-  - Tissue layer involved:
-  - Exact wording
-(Supporting context and section if available)
-
-- Extrapelvic Peritoneal Metastasis:
-  - Supporting site(s): (inferred from metastatsis section)
-  - Tissue layer involved:
-  - Exact wording
-(Supporting context and section if available)
 
 Other important information:
 ---

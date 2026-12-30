@@ -1,30 +1,63 @@
-# EndometrialCancer
+This repository contains the official implementation for the paper
+"Guideline-Grounded Neuro-Symbolic Inference for Explainable Endometrial Cancer Staging".
+
+📄 Paper: https://arxiv.org/abs/2612.45919
+
+
+Data:
+TCGA uterine cancer cohort available at https://portal.gdc.cancer.gov/
+
+Environment setup:
+Requires Python 3.12.11
+```
+conda env create -f my_conda.yaml
+```
+
+EndoRetoMaton requires beam order to be fectehd from the transformers environment
+File to be modified: 
+1. Add the below functions (after the import statements)
+
+    ```
+    def get_retoMaton_beam_idx():
+        return retoMaton_beam_idx
+
+    def set_retoMaton_beam_idx(val):
+        global retoMaton_beam_idx
+        retoMaton_beam_idx = val.clone().detach()
+    ```
+2. The beam order is set in the _beam_search() function:
+    ```
+    set_retoMaton_beam_idx(beam_idx)
+    ```
+    ![The setter call goes here](image.png)
+
+
 
 Augment a dataset:
 ```
 MODEL=openai/gpt-oss-20b
-python3 -u run_augment.py --model_name_or_path ${MODEL} --train_file  basecase/basecasePrompted072526_confined.csv --do_gen --restage --eval_subset train
+python3 -u run_augment.py --model_name_or_path ${MODEL} --train_file  basecase/basecasePrompted12112026.csv --do_gen --restage --eval_subset train
 ```
 
 To run an evaluation pass: 
 ```
 MODEL=openai/gpt-oss-20b
 
-python3 -u run_dstore.py --model_name_or_path ${MODEL} --train_file basecase/basecasePrompted072526_confined.csv --output_dir checkpoints/${MODEL} --do_eval --eval_subset train
+python3 -u run_dstore.py --model_name_or_path ${MODEL} --train_file basecase/basecasePrompted12112026.csv --output_dir checkpoints/${MODEL} --do_eval --eval_subset train
 ```
 
 To build a datstore with FAISS indexing for the extracted text run
 ```
 MODEL=openai/gpt-oss-20b
 
-python3 -u run_clm.py --model_name_or_path ${MODEL} --train_file basecase/basecasePrompted072526_confined.csv --output_dir checkpoints/${MODEL} --do_eval --eval_subset train --dstore_dir checkpoints/${MODEL} --build_index
+python3 -u run_clm.py --model_name_or_path ${MODEL} --train_file basecase/basecasePrompted12112026.csv --output_dir checkpoints/${MODEL} --do_eval --eval_subset train --dstore_dir checkpoints/${MODEL} --build_index
 ```
 Make a note of the datastore size from this step.
 To cluster the datastore run 
 ```
 MODEL=openai/gpt-oss-20b
 
-python3 -u run_clm.py --model_name_or_path ${MODEL} --train_file basecase/basecasePrompted072526_confined.csv --output_dir checkpoints/${MODEL} --eval_subset train --dstore_dir checkpoints/${MODEL} --dstore_size 15359 --cluster_dstore --num_clusters 1500 --sample_size 15359 
+python3 -u run_clm.py --model_name_or_path ${MODEL} --train_file basecase/basecasePrompted12112026.csv --output_dir checkpoints/${MODEL} --eval_subset train --dstore_dir checkpoints/${MODEL} --dstore_size 15359 --cluster_dstore --num_clusters 1500 --sample_size 15359 
 ```
 
 To extract the key findings from a digitized pathology report:
