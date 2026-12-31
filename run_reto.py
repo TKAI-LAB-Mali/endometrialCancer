@@ -182,6 +182,9 @@ class DataTrainingArguments:
     metastasis: bool = field(
         default=False, metadata={"help": "prompt selection stage 3,4"}
     )
+    base: bool = field(
+        default=False, metadata={"help": "Input type key information -> base prompt -> FIGO 2023 stage"}
+    )
     report: bool = field(
         default=False, metadata={"help": "Input type Pathology report, task extract key info"}
     )
@@ -456,6 +459,36 @@ Rationale:
 <|end|>
 <|start|>assistant<|message|>
 """
+    BASE_STAGING="""<|start|>system<|message|>You are a clinical reasoning model specialized in gynecologic oncology.
+Knowledge cutoff: 2026-2023
+Current date: {cur_date}
+Reasoning: medium
+Valid channels: analysis, final. Channel must be included for every message.<|end|>
+
+<|start|>developer<|message|>Given key uterine cancer features from a pathology report, determine the FIGO 2023 Uterine Cancer Stage.
+Respond strictly in the given Markdown structure. Do not restate the features or add commentary.
+
+Output Format
+
+**Anatomic Stage (FIGO 2023):**
+
+**Molecular-Integrated Stage (FIGO 2023):**
+
+**FIGO 2023 Stage:** 
+
+**Rationale:**
+
+---
+
+<|end|>
+<|start|>user<|message|>The key features of the pathology report are:
+---
+
+{key_features}
+
+---
+<|end|>
+<|start|>assistant<|message|>"""
 
     STAGING_CONFINED="""<|start|>system<|message|>You are a clinical reasoning model specialized in gynecologic oncology.
 Knowledge cutoff: 2026-2023
@@ -679,6 +712,8 @@ Output Format
                 report= STAGING_CONFINED.format(cur_date = time.strftime('%Y-%m-%d'), key_features = key_info)
             elif data_args.metastasis:
                 report= STAGING_METASTASIZED.format(cur_date = time.strftime('%Y-%m-%d'), key_features = key_info)
+            elif data_args.base:
+                report= BASE_STAGING.format(cur_date = time.strftime('%Y-%m-%d'), key_features = key_info)
             else:
                 report= STAGING.format(cur_date = time.strftime('%Y-%m-%d'), key_features = key_info)
         return report
@@ -711,53 +746,49 @@ Output Format
             knn_wrapper.load_retomaton()
     
     def check_result(content, actual_stage, correction_stage = 'UND'):
-        if len(content.split())>500:
-            return None
         content = content.replace('*', '')
-        content = content.replace('<sub>','')
+        content = content.replace("<sub>","")
         content = content.replace("</sub>","")
         content = content.replace("_", '')
         content = content.replace('\\n','\n')
+        content = content.replace('\\', '')
         content = content.replace("\u2011","-")
-        content = content.replace('\u202f', ' ')
+        content = content.replace("\u00A0"," ")
+        content = content.replace("&nbsp;"," ")
+        content = content.replace("\u202f", " ")
         content = content.replace('MolecularModifier','Molecular-Integrated')
-        stages = re.findall(
-            r"(?:Anatomic Stage \(FIGO 2023\)|Molecular-Integrated Stage \(FIGO 2023\)|FIGO 2023 Stage)\s*:\s*Stage\s+([A-Za-z0-9_]+)",
-            content
+        pattern = re.compile(
+            r"(?i:"
+            r"Anatomic\s+Stage\s*\(FIGO\s*2023\)|"
+            r"Molecular[-‐‑–—\s]*Integrated\s+Stage\s*\(FIGO\s*2023\)|"
+            r"FIGO\s*2023\s+Stage"
+            r")"
+            r"[ \t]*:[\s*]*"                          # colon, then any whitespace/newlines/stray *
+            r"(?:(?i:Stage)[ \t]+)?"                  # optional "Stage "
+            r"([IV]+)"                                # roman numeral
+            r"(?:[ \t]?([A-Ca-c][0-9]?(?:m[A-Za-z0-9]+)?))?"
+            r"(?![A-Za-z0-9])"
         )
-        if len(stages)==0:
-            pattern = re.compile(
-                r"(?:Anatomic Stage \(FIGO 2023\)|Molecular-Integrated Stage \(FIGO 2023\)|FIGO 2023 Stage)\s*:\s*\**\s*([^\n\r]+?)\s*(?=\n\s*\n|$)",
-                re.IGNORECASE
-            )
 
-            stages = [
-                re.sub(r"\s+", "", m.strip())
-                for m in pattern.findall(content)
-            ]
-        if len(stages)==0:
-            pattern = re.compile(
-                r"(?:Anatomic Stage \(FIGO 2023\)|Molecular[--–—]Integrated Stage \(FIGO 2023\)|FIGO 2023 Stage)"
-                r"\s*:\s*"
-                r"([^\n\r]+)",
-                re.IGNORECASE
-            )
-            stages = [
-                re.sub(r"\s+", "", m.strip())
-                for m in pattern.findall(content)
-            ]
+        stages = [
+            roman + suffix[:1].upper() + suffix[1:]
+            for roman, suffix in pattern.findall(content)
+        ]
+
         mapping = {'1':'I', '2' : 'II', '3' : 'III', '4' : 'IV'}
         actual_stage = mapping.get(actual_stage[0], actual_stage[0]) + actual_stage[1:]
         match = next(
             (stage for stage in stages[:3] if actual_stage == stage),
             None
         )
-        if not match:
+
+        val = 1 if match else 0
+        if val == 0:
             stages1 = [
                 stage.strip()[:-1] if stage.endswith(("1", "2", "3")) else stage
                 for stage in stages[:3]
             ]
-            print(stages1)
+            
             if actual_stage.endswith(("1", "2", "3")):
                 actual_stage1 = actual_stage[:-1]
             else:
@@ -766,18 +797,15 @@ Output Format
                 (stage for stage in stages1[:3] if actual_stage1 == stage),
                 None
             )
-        if match:
-            print(stages[:3], actual_stage, match, 1)
 
-            return {'Prediction':stages[:3], 'Actual stage': actual_stage, 'Predicted stage': match, 'Accuracy': 1}
+            val = 1 if match else 0
+        if match:
+            return {'Prediction':stages[:3], 'Actual stage': actual_stage, 'Predicted stage': match, 'Accuracy': val}
         else:
-            if correction_stage != 'UND' and stages[0]==correction_stage:
-                print(stages[:3], correction_stage,stages[0], 1)
-                return {'Prediction':stages[:3], 'Actual stage': actual_stage, 'Predicted stage': stages[0], 'Accuracy': 1, 'Correction': correction_stage, 'Coorected Accuracy': 1}            
-            elif stages:
-                return {'Prediction':stages[:3], 'Actual stage': actual_stage, 'Predicted stage': re.sub(r"[^A-Za-z0-9\s]", "", stages[0]), 'Accuracy': 0}
+            if stages:
+                return {'Prediction':stages[:3], 'Actual stage': actual_stage, 'Predicted stage': re.sub(r"[^A-Za-z0-9\s]", "", stages[0]), 'Accuracy': val}
             else:
-                return {'Prediction':stages[:3], 'Actual stage': actual_stage, 'Predicted stage': 'UND', 'Accuracy': 0}
+                return {'Prediction':stages[:3], 'Actual stage': actual_stage, 'Predicted stage': 'UND', 'Accuracy': val}
 
     def write_result(root, output, filename, actual_stage=None):
         mode = 'w'
@@ -805,7 +833,12 @@ Output Format
                 file.write(output.split('assistantfinal')[-1])
             with open(root + f"/{filename}_restage_cot.txt", mode) as file:
                 file.write(output.split('assistantfinal')[0].split('<|start|>assistant<|message|>')[-1])
-            to_path =  f"{root}/jbhi_reto.csv" if knn_args.retomaton else f"{root}/bhi_llm.csv"
+            type = "base" 
+            if knn_args.retomaton:
+                type = f"reto_{knn_args.lmbda}"
+            else:
+                type = "llm"
+            to_path =  f"{root}/perf_{type}.csv"
             print(f"logging results to {to_path}")
             if os.path.exists(to_path):
                 mode = 'a'

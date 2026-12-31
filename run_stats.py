@@ -709,53 +709,49 @@ Output Format
             knn_wrapper.load_retomaton()
     
     def check_result(content, actual_stage, correction_stage = 'UND'):
-        if len(content.split())>500:
-            return None
         content = content.replace('*', '')
-        content = content.replace('<sub>','')
+        content = content.replace("<sub>","")
         content = content.replace("</sub>","")
         content = content.replace("_", '')
         content = content.replace('\\n','\n')
+        content = content.replace('\\', '')
         content = content.replace("\u2011","-")
-        content = content.replace('\u202f', ' ')
+        content = content.replace("\u00A0"," ")
+        content = content.replace("&nbsp;"," ")
+        content = content.replace("\u202f", " ")
         content = content.replace('MolecularModifier','Molecular-Integrated')
-        stages = re.findall(
-            r"(?:Anatomic Stage \(FIGO 2023\)|Molecular-Integrated Stage \(FIGO 2023\)|FIGO 2023 Stage)\s*:\s*Stage\s+([A-Za-z0-9_]+)",
-            content
+        pattern = re.compile(
+            r"(?i:"
+            r"Anatomic\s+Stage\s*\(FIGO\s*2023\)|"
+            r"Molecular[-‐‑–—\s]*Integrated\s+Stage\s*\(FIGO\s*2023\)|"
+            r"FIGO\s*2023\s+Stage"
+            r")"
+            r"[ \t]*:[\s*]*"                          # colon, then any whitespace/newlines/stray *
+            r"(?:(?i:Stage)[ \t]+)?"                  # optional "Stage "
+            r"([IV]+)"                                # roman numeral
+            r"(?:[ \t]?([A-Ca-c][0-9]?(?:m[A-Za-z0-9]+)?))?"
+            r"(?![A-Za-z0-9])"
         )
-        if len(stages)==0:
-            pattern = re.compile(
-                r"(?:Anatomic Stage \(FIGO 2023\)|Molecular-Integrated Stage \(FIGO 2023\)|FIGO 2023 Stage)\s*:\s*\**\s*([^\n\r]+?)\s*(?=\n\s*\n|$)",
-                re.IGNORECASE
-            )
 
-            stages = [
-                re.sub(r"\s+", "", m.strip())
-                for m in pattern.findall(content)
-            ]
-        if len(stages)==0:
-            pattern = re.compile(
-                r"(?:Anatomic Stage \(FIGO 2023\)|Molecular[--–—]Integrated Stage \(FIGO 2023\)|FIGO 2023 Stage)"
-                r"\s*:\s*"
-                r"([^\n\r]+)",
-                re.IGNORECASE
-            )
-            stages = [
-                re.sub(r"\s+", "", m.strip())
-                for m in pattern.findall(content)
-            ]
+        stages = [
+            roman + suffix[:1].upper() + suffix[1:]
+            for roman, suffix in pattern.findall(content)
+        ]
+
         mapping = {'1':'I', '2' : 'II', '3' : 'III', '4' : 'IV'}
         actual_stage = mapping.get(actual_stage[0], actual_stage[0]) + actual_stage[1:]
         match = next(
             (stage for stage in stages[:3] if actual_stage == stage),
             None
         )
-        if not match:
+
+        val = 1 if match else 0
+        if val == 0:
             stages1 = [
                 stage.strip()[:-1] if stage.endswith(("1", "2", "3")) else stage
                 for stage in stages[:3]
             ]
-            print(stages1)
+            
             if actual_stage.endswith(("1", "2", "3")):
                 actual_stage1 = actual_stage[:-1]
             else:
@@ -764,18 +760,15 @@ Output Format
                 (stage for stage in stages1[:3] if actual_stage1 == stage),
                 None
             )
-        if match:
-            print(stages[:3], actual_stage, match, 1)
 
-            return {'Prediction':stages[:3], 'Actual stage': actual_stage, 'Predicted stage': match, 'Accuracy': 1}
+            val = 1 if match else 0
+        if match:
+            return {'Prediction':stages[:3], 'Actual stage': actual_stage, 'Predicted stage': match, 'Accuracy': val}
         else:
-            if correction_stage != 'UND' and stages[0]==correction_stage:
-                print(stages[:3], correction_stage,stages[0], 1)
-                return {'Prediction':stages[:3], 'Actual stage': actual_stage, 'Predicted stage': stages[0], 'Accuracy': 1, 'Correction': correction_stage, 'Coorected Accuracy': 1}            
-            elif stages:
-                return {'Prediction':stages[:3], 'Actual stage': actual_stage, 'Predicted stage': re.sub(r"[^A-Za-z0-9\s]", "", stages[0]), 'Accuracy': 0}
+            if stages:
+                return {'Prediction':stages[:3], 'Actual stage': actual_stage, 'Predicted stage': re.sub(r"[^A-Za-z0-9\s]", "", stages[0]), 'Accuracy': val}
             else:
-                return {'Prediction':stages[:3], 'Actual stage': actual_stage, 'Predicted stage': 'UND', 'Accuracy': 0}
+                return {'Prediction':stages[:3], 'Actual stage': actual_stage, 'Predicted stage': 'UND', 'Accuracy': val}
 
     def write_result(root, output, filename, idx=0, actual_stage=None):
         mode = 'w'
