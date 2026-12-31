@@ -1,8 +1,9 @@
-@inproceedings{alon2022neuro,
-  title={Neuro-Symbolic Language Modeling with Automaton-augmented Retrieval},
-  author={Alon, Uri and Xu, Frank and He, Junxian and Sengupta, Sudipta and Roth, Dan and Neubig, Graham},
-  booktitle={International Conference on Machine Learning},
-  pages={468--485},
-  year={2022},
-  organization={PMLR}
+@misc{mamidala2026guidelinegroundedneurosymbolicinferenceexplainable,
+      title={Guideline-Grounded Neuro-Symbolic Inference for Explainable Endometrial Cancer Staging}, 
+      author={Rushitha Santhoshi Mamidala and Adrian Kohut and John Michael Templeton and Ankur Mali},
+      year={2026},
+      eprint={2612.45919},
+      archivePrefix={arXiv},
+      primaryClass={cs.AI},
+      url={https://arxiv.org/abs/2612.45919}, 
 }
