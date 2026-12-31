@@ -1,149 +1,200 @@
-This repository contains the official implementation for the paper
-"Guideline-Grounded Neuro-Symbolic Inference for Explainable Endometrial Cancer Staging".
+# EndoRetoMaton
 
-📄 Paper: https://arxiv.org/abs/2612.45919
+**Guideline-Grounded Neuro-Symbolic Inference for Explainable Endometrial Cancer Staging**
 
+[Paper](https://arxiv.org/abs/2612.45919) · [Local RetoMaton](https://proceedings.mlr.press/v284/mamidala25a.html) · [TKAI Lab](https://tkai-lab-mali.github.io/) · [Reproduction guide](docs/REPRODUCTION.md) · [Analysis and plots](docs/ANALYSIS.md) · [Citations](#citation)
 
-Data:
-TCGA uterine cancer cohort available at https://portal.gdc.cancer.gov/
+Official research implementation of **EndoRetoMaton (ERM)**, developed by the **Trustworthy Knowledge-Driven Artificial Intelligence (TKAI) Lab** at the **University of South Florida**.
 
-Environment setup:
-Requires Python 3.12.11
-```
-conda env create -f my_conda.yaml
-```
+EndoRetoMaton adapts **Local RetoMaton** to FIGO 2023 endometrial cancer staging. It combines a locally deployed language model with a retrieval automaton built from staging cases. The automaton supplies a next-token distribution that is interpolated with the language model's distribution during generation. Staging knowledge resides in an external datastore that can be updated without retraining the language model.
 
-EndoRetoMaton requires beam order to be fectehd from the transformers environment
-File to be modified: 
-1. Add the below functions (after the import statements)
+The surrounding pipeline extracts and processes findings from digitized pathology reports, classifies disease extent, and produces stage assignments with rationales. The repository also includes an optional Claude-based OCR script, retrieval tracing, statistics, and evaluation utilities. **The staging model runs locally; the supplied OCR script uses the Anthropic API.** The accompanying [paper](https://arxiv.org/abs/2612.45919) describes the method, analytical results, evaluation, and error analysis.
 
-    ```
-    def get_retoMaton_beam_idx():
-        return retoMaton_beam_idx
+**Authors:** Rushitha Santhoshi Mamidala, Adrian Kohut, John Michael Templeton, and Ankur Mali.
 
-    def set_retoMaton_beam_idx(val):
-        global retoMaton_beam_idx
-        retoMaton_beam_idx = val.clone().detach()
-    ```
-2. The beam order is set in the _beam_search() function:
-    ```
-    set_retoMaton_beam_idx(beam_idx)
-    ```
-    ![The setter call goes here](image.png)
+## Contents
 
+- [Method overview](#method-overview)
+- [Reported results](#reported-results)
+- [Experiment configurations](#experiment-configurations)
+- [Repository structure](#repository-structure)
+- [Setup and experiments](#setup-and-experiments)
+- [Analysis and plots](#analysis-and-plots)
+- [Data](#data)
+- [Citation](#citation)
+- [Acknowledgments](#acknowledgments)
+- [License](#license)
 
+## Method overview
 
-Augment a dataset:
-```
-MODEL=openai/gpt-oss-20b
-python3 -u run_augment.py --model_name_or_path ${MODEL} --train_file  basecase/basecasePrompted12112026.csv --do_gen --restage --eval_subset train
-```
+The full **Dual-ERM** configuration uses the estimated extent of disease to select a guideline prompt and a corresponding datastore. The retrieval automaton then guides token generation for the final stage and rationale.
 
-To run an evaluation pass: 
-```
-MODEL=openai/gpt-oss-20b
-
-python3 -u run_dstore.py --model_name_or_path ${MODEL} --train_file basecase/basecasePrompted12112026.csv --output_dir checkpoints/${MODEL} --do_eval --eval_subset train
+```mermaid
+flowchart TD
+    A["Digitized pathology report"] --> B["Extract and process findings"]
+    B --> C{"Classify disease extent"}
+    C -->|Uterus-confined| D["Stages I–II prompt and datastore"]
+    C -->|Metastatic| E["Stages III–IV prompt and datastore"]
+    D --> F["EndoRetoMaton decoding"]
+    E --> F
+    G["Molecular classification"] --> F
+    F --> H["FIGO 2023 stage and rationale"]
 ```
 
-To build a datstore with FAISS indexing for the extracted text run
-```
-MODEL=openai/gpt-oss-20b
+This diagram summarizes the method. The released scripts expose OCR, extraction, post-processing, extent classification, and staging as separate steps. The extent-summary helper produces predicted bucket labels; Dual runs use case subsets joined to those predictions and the corresponding datastores. See the [reproduction guide](docs/REPRODUCTION.md) for the implemented interfaces and setup requirements.
 
-python3 -u run_dstore.py --model_name_or_path ${MODEL} --train_file basecase/basecasePrompted12112026.csv --output_dir checkpoints/${MODEL} --do_eval --eval_subset train --dstore_dir checkpoints/${MODEL} --build_index
-```
+## Reported results
 
+Substage accuracy on the **95 held-out TCGA reports**, as reported in the paper and recorded in [the saved test summary](accuracy/jbhi/summary_best_lambda.csv):
 
-Make a note of the datastore size from this step.
-1. Unified EndoRetoMaton - `83330` tokens
-2. Bucket 1 (Uterus Confined) - `35414` tokens
-3. Bucket 2 (Metastasized) - `47916` tokens
+| Staging configuration | Language model | With EndoRetoMaton | Retrieval weight in saved summary |
+| --- | ---: | ---: | ---: |
+| Base: no guideline prompt | 56.84% | 61.05% | 0.30 |
+| Unified: full guideline prompt | 89.47% | 91.58% | 0.15 |
+| Dual: extent-specific guideline prompts | 90.53% | **92.63%** | 0.15 |
 
-Note: To obtain Bucket 1 and 2 cases we segregated the `basecasePrompted12112026.csv` by stage and build respective index and clusters.
+Prediction tables, summaries, and figures from the study are provided in [`accuracy/jbhi/`](accuracy/jbhi/). For new experiments, specify the scoring rule: the released parsers normalize stage strings and accept matches across multiple output fields. See [evaluation details](docs/ANALYSIS.md).
 
-To cluster the datastore run 
-```
-MODEL=openai/gpt-oss-20b
+## Experiment configurations
 
-python3 -u run_dstore.py --model_name_or_path ${MODEL} --train_file basecase/basecasePrompted12112026.csv --output_dir checkpoints/${MODEL} --eval_subset train --dstore_dir checkpoints/${MODEL} --dstore_size 83330 --cluster_dstore --num_clusters 1500 --sample_size 83330 
-```
+The main staging interface is `run_reto.py`. All configurations use `--do_gen --restage`; add `--retomaton` for retrieval and omit it for the corresponding language-model comparison.
 
-To digitize TCGA report:
-```
-python claude.py path_to_pdf
-```
+| Configuration | Additional prompt flag | Evaluation cases | Retrieval datastore |
+| --- | --- | --- | --- |
+| Base | `--base` | Full cohort | Complete knowledge base |
+| Unified / Uno | None | Full cohort | Complete knowledge base |
+| Dual: uterus-confined | `--confined` | Cases routed to Stages I–II | Confined knowledge base |
+| Dual: metastatic | `--metastasis` | Cases routed to Stages III–IV | Metastatic knowledge base |
 
-To extract the key findings from a digitized pathology report:
-```
-python3 -u run_pipe.py --model_name_or_path ${MODEL} --train_file 'bibm_test_fin.csv' --output_dir 'output_test' --do_gen --report
-```
+Use one prompt-selection flag at a time. Dual combines the predictions from two bucket-specific runs. The [reproduction guide](docs/REPRODUCTION.md) provides the full set of commands and explains how to create the routed cohort files from predicted extent.
 
-Post-processing the extraciton to derive myometrial invasion status, handling LVSI status, pelvic and extra pelvic peritoneal metastases
-```
-python3 -u run_reto.py --model_name_or_path ${MODEL} --train_file 'bibm_test_fin.csv' --do_gen --process_findings --input_dir output_test/main --op_dir output_test
-```
+## Repository structure
 
-To classify based on extent:
-```
-python3 -u run_reto.py --model_name_or_path ${MODEL} --train_file 'bibm_test_fin.csv' --do_gen --extent --op_dir output_test/main --input_dir output_test/main
-```
+| Path | Purpose |
+| --- | --- |
+| [`claude.py`](claude.py) | Recursively transcribe a directory of report PDFs through the Anthropic API. |
+| [`run_pipe.py`](run_pipe.py) | Extract structured findings from digitized report text. |
+| [`run_reto.py`](run_reto.py) | Post-process findings, classify disease extent, and run Base, Unified, and Dual staging with optional retrieval. |
+| [`run_dstore.py`](run_dstore.py) | Construct response-token datastores, boundary metadata, FAISS indexes, and clusters. |
+| [`run_clm.py`](run_clm.py) | Alternative causal language-model evaluation and datastore workflow over complete output text. |
+| [`knnlm.py`](knnlm.py), [`retomaton.py`](retomaton.py), [`retomaton_gpu.py`](retomaton_gpu.py) | Datastore storage, distribution interpolation, and retrieval automata. |
+| [`run_reto_debug.py`](run_reto_debug.py), [`trace_plot.py`](trace_plot.py) | Single-case trace export and plotting; see the [trace setup requirements](docs/ANALYSIS.md). |
+| [`run_stats.py`](run_stats.py), [`retomaton_stats.py`](retomaton_stats.py), [`case_signals.py`](case_signals.py) | Retrieval diagnostics, saved statistics, and token-level plots. |
+| [`test/extent.py`](test/extent.py) | Collect extent predictions for joining back to the cohort table. |
+| [`test/extract_stage.py`](test/extract_stage.py), [`test/testcm.py`](test/testcm.py) | Re-extract stages from saved responses and compare confusion matrices. |
+| [`test/test13.ipynb`](test/test13.ipynb), [`test/test8.ipynb`](test/test8.ipynb) | Exploratory data preparation and analysis notebooks. |
+| [`run_gpu.sh`](run_gpu.sh) | Configurable job queue assigning one job at a time to each selected GPU. |
+| [`run_augment.py`](run_augment.py), [`data_augmentation.py`](data_augmentation.py) | Knowledge-base augmentation utilities. |
+| [`basecase/`](basecase/), [`accuracy/jbhi/`](accuracy/jbhi/) | Prepared knowledge bases and saved study results. |
+| [`guidelineExtractors/`](guidelineExtractors/), [`endo.yml`](endo.yml) | Guideline extraction utilities and the exported research environment. |
 
-To generate stage using EndoRetoMaton:
+## Setup and experiments
 
-For LLM only generation remove `--retomaton` flag.
-```
-#baseline
-python3 -u run_reto.py --model_name_or_path ${MODEL} --train_file bibm_test_fin.csv --do_gen --restage --op_dir output_test/base --input_dir output_test/main --retomaton --dstore_size 83330 --dstore_dir checkpoints/${MODEL} --lmbda 0.25 --k 512 --base
+The research scripts use `openai/gpt-oss-20b`, GPU-enabled PyTorch and FAISS, and a local Transformers modification that exposes beam-reordering indices to the retrieval automaton.
 
-
-#Uno:
-python3 -u run_reto.py --model_name_or_path ${MODEL} --train_file bibm_test_fin.csv --do_gen --restage --op_dir output_test/uno --retomaton --dstore_size 83330 --dstore_dir checkpoints/${MODEL} --lmbda 0.15 --k 512 --input_dir output_test/main
-
-
-# Dual:
-"python3 -u run_reto.py --model_name_or_path ${MODEL} --train_file 'bibm_test_fin_met_0821.csv' --do_gen --restage --op_dir output_test/dual_llm --metastasis --input_dir output_test/main --retomaton --dstore_size 47916 --dstore_dir checkpoints/${MODEL} --lmbda 0.15 --k 512
-"python3 -u run_reto.py --model_name_or_path ${MODEL} --train_file 'bibm_test_fin_conf_0821.csv' --do_gen --restage --op_dir output_test/dual_llm --confined --input_dir output_test/main --retomaton --dstore_size 35414 --dstore_dir checkpoints/${MODEL} --lmbda 0.15 --k 512
-
+```bash
+git clone https://github.com/TKAI-LAB-Mali/endometrialCancer.git
+cd endometrialCancer
 ```
 
-To rerun stage extraction:
-```
-python test/extract_stage.py
+The supplied [`endo.yml`](endo.yml) records Python **3.12.11**, PyTorch **2.8.0+cu126**, Transformers **5.27.1**, and `faiss-gpu-cu12` **1.11.0**. Remove or replace its machine-specific `prefix:` entry before creating the environment:
+
+```bash
+conda env create -f endo.yml
+conda activate endo
 ```
 
-To create confusion matrices: (compares 2 stage extraction CSVs)
-```
-python test/testcm.py accuracy/all/bibm_test_ins.csv accuracy/all/bibm_test_ins_reto_0.15.csv --name-a "LLM" --name-b "Endo-RetoMaton" --out accuracy/all/testDualCMv2.pdf
+The environment export does not include the Transformers source modification, complete report transcriptions, or generated retrieval artifacts. Its CUDA-specific package builds also need an appropriate package source for the target machine. The older `requirements.txt` is not a replacement for this environment export.
+
+Follow the [reproduction guide](docs/REPRODUCTION.md) to:
+
+1. Configure the report-text location and Transformers beam hook, and optionally transcribe PDFs.
+2. Extract and post-process findings, then classify disease extent.
+3. Build the complete and bucket-specific datastores and FAISS indexes.
+4. Join extent predictions to the cohort table and prepare the two Dual subsets.
+5. Run Base, Unified, and Dual configurations with and without retrieval.
+6. Inspect predictions, traces, and diagnostics using the [analysis guide](docs/ANALYSIS.md).
+
+Datastore sizes depend on the model, tokenizer, and selected knowledge base. Use the token count produced by the datastore build for subsequent commands.
+
+## Analysis and plots
+
+The repository includes tools for stage extraction, confusion matrices, retrieval traces, and per-token diagnostics. A plot can be generated directly from the bundled test results:
+
+```bash
+mkdir -p outputs/figures
+MPLBACKEND=Agg python3 test/testcm.py \
+  accuracy/jbhi/jbhi_test_dual.csv \
+  accuracy/jbhi/jbhi_test_dual_reto_0.15.csv \
+  --name-a "LLM" --name-b "EndoRetoMaton" \
+  --out outputs/figures/dual_confusion_matrix.pdf
 ```
 
-To create a comparison bar plot: (Compares all methods. For EndoRetoMaton based runs picks the best accuracy among lambda)
-```
-python test/barplot_compar.py
+The [analysis guide](docs/ANALYSIS.md) covers the helpers' input schemas, experiment-specific path settings, stage normalization, trace initialization, and statistics outputs. The GPU launcher also requires the intended jobs, device IDs, and artifact paths to be configured before use.
+
+## Data
+
+The study uses the TCGA uterine corpus endometrial carcinoma cohort, available through the [NCI Genomic Data Commons](https://portal.gdc.cancer.gov/).
+
+[`bibm.csv`](bibm.csv) and [`bibm_test_fin.csv`](bibm_test_fin.csv) contain the supplied cohort tables; the latter contains 95 test cases. The repository includes example material and saved outputs, but does not contain the full set of transcribed reports or prebuilt retrieval datastores. The report and knowledge-base schemas are documented in the [reproduction guide](docs/REPRODUCTION.md#data-and-local-paths).
+
+This is research software. The reported evaluation does not establish clinical readiness; stage assignments require clinical review. Dataset access and pretrained model weights remain subject to their respective terms.
+
+## Citation
+
+If you use this repository, EndoRetoMaton, or the accompanying experimental pipeline, please cite **both EndoRetoMaton and Local RetoMaton**.
+
+### EndoRetoMaton
+
+Rushitha Santhoshi Mamidala, Adrian Kohut, John Michael Templeton, and Ankur Mali. **Guideline-Grounded Neuro-Symbolic Inference for Explainable Endometrial Cancer Staging.** arXiv:2612.45919, 2026. [Paper](https://arxiv.org/abs/2612.45919) · [DOI](https://doi.org/10.48550/arXiv.2612.45919).
+
+```bibtex
+@misc{mamidala2026endoretomaton,
+  title         = {Guideline-Grounded Neuro-Symbolic Inference for Explainable Endometrial Cancer Staging},
+  author        = {Mamidala, Rushitha Santhoshi and Kohut, Adrian and Templeton, John Michael and Mali, Ankur},
+  year          = {2026},
+  eprint        = {2612.45919},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.AI},
+  doi           = {10.48550/arXiv.2612.45919},
+  url           = {https://arxiv.org/abs/2612.45919}
+}
 ```
 
-To capture the trace traversal:
+### Local RetoMaton
 
-```
-"python3 -u run_reto_debug.py --model_name_or_path ${MODEL} --train_file 'bibm_test_fin_met_0821.csv' --do_gen --restage --op_dir output_test/dual_llm --metastasis --input_dir output_test/main --retomaton --dstore_size 47916 --dstore_dir checkpoints/${MODEL} --lmbda 0.15 --k 512
-"python3 -u run_reto_debug.py --model_name_or_path ${MODEL} --train_file 'bibm_test_fin_conf_0821.csv' --do_gen --restage --op_dir output_test/dual_llm --confined --input_dir output_test/main --retomaton --dstore_size 35414 --dstore_dir checkpoints/${MODEL} --lmbda 0.15 --k 512
-```
-Then plot the dstore trace between `start` and `end` tokens of the output:
-Provide the json from captured trace
-```
-python trace_plot.py sample_path_to_json/TCGA-AP-A0LQ_trace.json --start 850 --end 875 --max-examples 5 -o figure.pdf --panels B C
+Rushitha Santhoshi Mamidala, Anshuman Chhabra, and Ankur Mali. **Rethinking Reasoning in LLMs: Neuro-Symbolic Local RetoMaton Beyond CoT and ICL.** Proceedings of the 19th International Conference on Neurosymbolic Learning and Reasoning, PMLR 284:137–159, 2025. [Published paper](https://proceedings.mlr.press/v284/mamidala25a.html).
+
+```bibtex
+@inproceedings{pmlr-v284-mamidala25a,
+  title     = {Rethinking Reasoning in {LLMs}: Neuro-Symbolic Local {RetoMaton} Beyond {CoT} and {ICL}},
+  author    = {Mamidala, Rushitha Santhoshi and Chhabra, Anshuman and Mali, Ankur},
+  booktitle = {Proceedings of The 19th International Conference on Neurosymbolic Learning and Reasoning},
+  pages     = {137--159},
+  year      = {2025},
+  volume    = {284},
+  series    = {Proceedings of Machine Learning Research},
+  publisher = {PMLR},
+  url       = {https://proceedings.mlr.press/v284/mamidala25a.html}
+}
 ```
 
-To capture retrieval statistics:
-Outputs stats in a `.npz`
+Machine-readable citation metadata is provided in [`CITATION.cff`](CITATION.cff), with EndoRetoMaton as the preferred citation and Local RetoMaton and the original RetoMaton paper as references. Citation requests are academic attribution guidance; they do not add conditions to the software licenses.
 
-```
-python3 -u run_stats.py --model_name_or_path ${MODEL} --train_file 'bibm_test_fin_met_0821.csv' --do_gen --restage --op_dir stats/dual --retomaton --dstore_size 47916 --metastasis --dstore_dir checkpoints/${MODEL} --lmbda 0.15 --k 512 --input_dir jbhi_test/main"
-python3 -u run_stats.py --model_name_or_path ${MODEL} --train_file 'bibm_test_fin_conf_0821.csv' --do_gen --restage --op_dir stats/dual --confined --retomaton --dstore_size 35414 --dstore_dir checkpoints/${MODEL} --lmbda 0.15 --k 512 --input_dir jbhi_test/main"
-```
-Then plot the peaks based on `doubt` and `neighbor led generation` scores:
+## Acknowledgments
 
-```
-python case_signals.py jbhi_stats/with_ins_reto_0.15/run2026-12-08_19:59:55.npz TCGA-BG-A0M2 --by neighbor_lead --highlight combined --tokenizer openai/gpt-oss-20b --out_path jbhi_stats/with_ins_reto_0.15
-```
-`--wordcloud` for the wordcloud of frequently unsupported tokens and neighbor_led tokens
+This codebase was **modified and extended from the original RetoMaton implementation** in [`neulab/knn-transformers`](https://github.com/neulab/knn-transformers), maintained by **Uri Alon and contributors**. We acknowledge their publicly released implementation of RetoMaton and kNN-based language modeling, which provided the foundation for the retrieval components used here. The Local RetoMaton and EndoRetoMaton adaptations, staging workflow, and domain-specific extensions are developed by TKAI Lab and the project contributors.
 
+The original method is described in **Uri Alon, Frank Xu, Junxian He, Sudipta Sengupta, Dan Roth, and Graham Neubig, “Neuro-Symbolic Language Modeling with Automaton-augmented Retrieval,” ICML 2022, PMLR 162:468–485**. Please also cite [that paper](https://proceedings.mlr.press/v162/alon22a.html) when discussing or directly using the original RetoMaton method.
+
+Several runners derive from Hugging Face Transformers examples. Their original copyright and Apache 2.0 notices are retained. The complete attribution and applicable upstream license texts are recorded in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) and [`licenses/`](licenses/).
+
+## License
+
+**Copyright (c) 2026 Trustworthy Knowledge-Driven Artificial Intelligence (TKAI) Lab.**
+
+TKAI Lab's original contributions and modifications are released under the [MIT License](LICENSE). Incorporated upstream material retains its original copyright and applicable license terms, as detailed in [Third-party notices](THIRD_PARTY_NOTICES.md).
+
+## Contact
+
+For questions about the implementation or reproducibility, open an [issue](https://github.com/TKAI-LAB-Mali/endometrialCancer/issues). Research updates and contact information are available on the [TKAI Lab website](https://tkai-lab-mali.github.io/).

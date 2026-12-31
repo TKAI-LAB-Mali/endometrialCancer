@@ -1,9 +1,78 @@
-@misc{mamidala2026guidelinegroundedneurosymbolicinferenceexplainable,
-      title={Guideline-Grounded Neuro-Symbolic Inference for Explainable Endometrial Cancer Staging}, 
-      author={Rushitha Santhoshi Mamidala and Adrian Kohut and John Michael Templeton and Ankur Mali},
-      year={2026},
-      eprint={2612.45919},
-      archivePrefix={arXiv},
-      primaryClass={cs.AI},
-      url={https://arxiv.org/abs/2612.45919}, 
-}
+cff-version: 1.2.0
+message: >-
+  If you use this software, please cite the EndoRetoMaton paper in
+  preferred-citation and the Local RetoMaton paper in references. Cite the
+  original RetoMaton paper when using or discussing its method.
+type: software
+title: "EndoRetoMaton: Guideline-Grounded Endometrial Cancer Staging"
+authors:
+  - name: "Trustworthy Knowledge-Driven Artificial Intelligence (TKAI) Lab"
+repository-code: "https://github.com/TKAI-LAB-Mali/endometrialCancer"
+url: "https://github.com/TKAI-LAB-Mali/endometrialCancer"
+license: MIT
+keywords:
+  - EndoRetoMaton
+  - Local RetoMaton
+  - neuro-symbolic inference
+  - retrieval automata
+  - endometrial cancer staging
+  - FIGO 2023
+preferred-citation:
+  type: article
+  title: "Guideline-Grounded Neuro-Symbolic Inference for Explainable Endometrial Cancer Staging"
+  authors:
+    - family-names: Mamidala
+      given-names: Rushitha Santhoshi
+    - family-names: Kohut
+      given-names: Adrian
+    - family-names: Templeton
+      given-names: John Michael
+    - family-names: Mali
+      given-names: Ankur
+  journal: arXiv
+  year: 2026
+  doi: "10.48550/arXiv.2612.45919"
+  url: "https://arxiv.org/abs/2612.45919"
+references:
+  - type: conference-paper
+    title: "Rethinking Reasoning in LLMs: Neuro-Symbolic Local RetoMaton Beyond CoT and ICL"
+    authors:
+      - family-names: Mamidala
+        given-names: Rushitha Santhoshi
+      - family-names: Chhabra
+        given-names: Anshuman
+      - family-names: Mali
+        given-names: Ankur
+    collection-title: "Proceedings of The 19th International Conference on Neurosymbolic Learning and Reasoning"
+    collection-type: proceedings
+    year: 2025
+    volume: 284
+    start: 137
+    end: 159
+    publisher:
+      name: PMLR
+    url: "https://proceedings.mlr.press/v284/mamidala25a.html"
+  - type: conference-paper
+    title: "Neuro-Symbolic Language Modeling with Automaton-augmented Retrieval"
+    authors:
+      - family-names: Alon
+        given-names: Uri
+      - family-names: Xu
+        given-names: Frank
+      - family-names: He
+        given-names: Junxian
+      - family-names: Sengupta
+        given-names: Sudipta
+      - family-names: Roth
+        given-names: Dan
+      - family-names: Neubig
+        given-names: Graham
+    collection-title: "Proceedings of the 39th International Conference on Machine Learning"
+    collection-type: proceedings
+    year: 2022
+    volume: 162
+    start: 468
+    end: 485
+    publisher:
+      name: PMLR
+    url: "https://proceedings.mlr.press/v162/alon22a.html"

@@ -13,6 +13,10 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
+#
+# Modified and extended by the Trustworthy Knowledge-Driven Artificial
+# Intelligence (TKAI) Lab for EndoRetoMaton. See THIRD_PARTY_NOTICES.md
+# for provenance and retained license notices.
 """
 Fine-tuning the library models for causal language modeling (GPT, GPT-2, CTRL, ...) on a text file or a dataset.
 
